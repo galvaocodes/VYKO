@@ -1,0 +1,63 @@
+
+:root {
+  /* VYKO — identidade visual */
+  --color-background: #211B18;
+  --color-surface: #302721;
+  --color-surface-hover: #40352D;
+
+  --color-primary: #D8C8B5;
+  --color-secondary: #B6A28B;
+  --color-text: #F3EDE4;
+  --color-text-muted: #A18A70;
+
+  --color-border: rgba(216, 200, 181, 0.12);
+  --color-accent: #8C765F;
+
+  /* Tipografia */
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  color-scheme: dark;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--color-background);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#root {
+  min-height: 100vh;
+}
