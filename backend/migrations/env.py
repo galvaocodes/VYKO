@@ -1,3 +1,4 @@
+
 from logging.config import fileConfig
 
 from alembic import context
@@ -6,18 +7,19 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import settings
 from app.database.base import Base
 
+# Registra os modelos no metadata do SQLAlchemy
+from app.models import User, FinanceTransaction
+
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Usa a conexão configurada pela aplicação
 config.set_main_option(
     "sqlalchemy.url",
     settings.database_url.replace("%", "%%"),
 )
 
-# Disponibiliza os modelos para o Alembic
 target_metadata = Base.metadata
 
 

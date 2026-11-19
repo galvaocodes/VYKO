@@ -1,3 +1,4 @@
+
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password
@@ -14,6 +15,8 @@ def register_user(
     email: str,
     password: str,
 ) -> User:
+    name = name.strip()
+    email = email.strip().lower()
 
     existing_user = get_user_by_email(db, email)
 
@@ -35,6 +38,7 @@ def authenticate_user(
     email: str,
     password: str,
 ) -> User | None:
+    email = email.strip().lower()
 
     user = get_user_by_email(db, email)
 
