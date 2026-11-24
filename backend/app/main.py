@@ -9,7 +9,7 @@ from app.api.v1.goals import router as goals_router
 from app.api.v1.habits import router as habits_router
 from app.api.v1.tasks import router as tasks_router
 from app.api.v1.studies import router as studies_router
-
+from app.core.config import settings
 
 app = FastAPI(
     title="VYKO API",
@@ -21,6 +21,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        settings.frontend_url,
         "http://localhost:5173",
         "http://localhost:5174",
         "http://localhost:5175",
@@ -29,7 +30,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 app.include_router(auth_router)
 app.include_router(profile_router)
