@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
@@ -31,6 +30,8 @@ type CalendarEvent = {
   time?: string;
 };
 
+const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+
 function dateToKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -47,11 +48,19 @@ function formatDate(date: Date) {
   });
 }
 
+function formatWeekday(date: Date) {
+  return date.toLocaleDateString("pt-BR", { weekday: "long" });
+}
+
 function formatMonth(date: Date) {
   return date.toLocaleDateString("pt-BR", {
     month: "long",
     year: "numeric",
   });
+}
+
+function pluralize(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
 }
 
 function Calendar() {
@@ -134,9 +143,7 @@ function Calendar() {
       }));
 
     const studyEvents: CalendarEvent[] = sessions.map((session) => {
-      const subject = subjects.find(
-        (item) => item.id === session.subject_id
-      );
+      const subject = subjects.find((item) => item.id === session.subject_id);
 
       return {
         id: session.id,
@@ -150,6 +157,19 @@ function Calendar() {
 
     return [...taskEvents, ...goalEvents, ...studyEvents];
   }, [tasks, goals, sessions, subjects]);
+
+  /* Índice por dia: evita varrer todos os eventos para cada célula */
+  const eventsByDay = useMemo(() => {
+    const map = new Map<string, CalendarEvent[]>();
+
+    for (const event of events) {
+      const list = map.get(event.date) ?? [];
+      list.push(event);
+      map.set(event.date, list);
+    }
+
+    return map;
+  }, [events]);
 
   const calendarDays = useMemo(() => {
     const year = currentDate.getFullYear();
@@ -182,10 +202,11 @@ function Calendar() {
     return cells;
   }, [currentDate]);
 
-  const selectedEvents = events
-    .filter((event) => event.date === selectedDate)
+  const selectedEvents = (eventsByDay.get(selectedDate) ?? [])
+    .slice()
     .sort((a, b) => a.title.localeCompare(b.title));
 
+  const selectedDay = new Date(`${selectedDate}T00:00:00`);
   const todayKey = dateToKey(new Date());
 
   const monthEvents = events.filter((event) => {
@@ -199,11 +220,7 @@ function Calendar() {
 
   function changeMonth(direction: number) {
     setCurrentDate((previous) => {
-      return new Date(
-        previous.getFullYear(),
-        previous.getMonth() + direction,
-        1
-      );
+      return new Date(previous.getFullYear(), previous.getMonth() + direction, 1);
     });
   }
 
@@ -230,14 +247,13 @@ function Calendar() {
     <section className="calendar-page">
       <div className="calendar-header">
         <div>
-          <span className="calendar-eyebrow">VYKO · ORGANIZAÇÃO</span>
-          <h1>Seu calendário</h1>
-          <p>Visualize seus compromissos e acompanhe sua rotina.</p>
+          <h1>Calendário</h1>
+          <p>Tarefas, metas e sessões de estudo organizadas por dia.</p>
         </div>
 
         <button className="calendar-today-button" onClick={goToToday}>
           <CalendarDays size={16} />
-          Hoje
+          Ir para hoje
         </button>
       </div>
 
@@ -248,50 +264,40 @@ function Calendar() {
       )}
 
       <div className="calendar-layout">
-        <section className="calendar-main">
+        <section className="calendar-main" aria-label="Calendário mensal">
           <div className="calendar-month-header">
             <div>
               <h2>{formatMonth(currentDate)}</h2>
-              <span>{monthEvents.length} atividades neste mês</span>
+              <span>{pluralize(monthEvents.length, "atividade", "atividades")} neste mês</span>
             </div>
 
             <div className="calendar-navigation">
-              <button
-                aria-label="Mês anterior"
-                onClick={() => changeMonth(-1)}
-              >
-                <ChevronLeft size={19} />
+              <button aria-label="Mês anterior" onClick={() => changeMonth(-1)}>
+                <ChevronLeft size={18} />
               </button>
 
-              <button
-                aria-label="Próximo mês"
-                onClick={() => changeMonth(1)}
-              >
-                <ChevronRight size={19} />
+              <button aria-label="Próximo mês" onClick={() => changeMonth(1)}>
+                <ChevronRight size={18} />
               </button>
             </div>
           </div>
 
           {loading ? (
             <div className="calendar-loading">
-              <LoaderCircle className="calendar-spinner" size={22} />
+              <LoaderCircle className="calendar-spinner" size={20} />
               Carregando calendário...
             </div>
           ) : (
             <>
               <div className="calendar-weekdays">
-                {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(
-                  (day) => (
-                    <div key={day}>{day}</div>
-                  )
-                )}
+                {WEEKDAYS.map((day) => (
+                  <div key={day}>{day}</div>
+                ))}
               </div>
 
               <div className="calendar-grid">
                 {calendarDays.map((day) => {
-                  const dayEvents = events.filter(
-                    (event) => event.date === day.key
-                  );
+                  const dayEvents = eventsByDay.get(day.key) ?? [];
 
                   const isToday = day.key === todayKey;
                   const isSelected = day.key === selectedDate;
@@ -299,11 +305,19 @@ function Calendar() {
                   return (
                     <button
                       key={day.key}
+                      type="button"
                       className={`calendar-day ${
                         !day.currentMonth ? "outside-month" : ""
                       } ${isToday ? "is-today" : ""} ${
                         isSelected ? "is-selected" : ""
                       }`}
+                      aria-pressed={isSelected}
+                      aria-current={isToday ? "date" : undefined}
+                      aria-label={`${formatDate(day.date)}, ${pluralize(
+                        dayEvents.length,
+                        "atividade",
+                        "atividades"
+                      )}`}
                       onClick={() => setSelectedDate(day.key)}
                     >
                       <span className="calendar-day-number">
@@ -347,10 +361,15 @@ function Calendar() {
           </div>
         </section>
 
-        <aside className="calendar-sidebar">
+        <aside className="calendar-sidebar" aria-label="Agenda do dia">
           <div className="calendar-selected-heading">
-            <span>AGENDA DO DIA</span>
-            <h3>{formatDate(new Date(`${selectedDate}T00:00:00`))}</h3>
+            <span>{formatWeekday(selectedDay)}</span>
+            <h3>{formatDate(selectedDay)}</h3>
+            {!loading && (
+              <small>
+                {pluralize(selectedEvents.length, "atividade", "atividades")}
+              </small>
+            )}
           </div>
 
           {loading ? (
@@ -360,11 +379,11 @@ function Calendar() {
           ) : selectedEvents.length === 0 ? (
             <div className="calendar-empty">
               <div className="calendar-empty-icon">
-                <CalendarDays size={23} />
+                <CalendarDays size={22} />
               </div>
 
-              <strong>Nenhuma atividade</strong>
-              <p>Não há atividades registradas para este dia.</p>
+              <strong>Dia livre</strong>
+              <p>Nenhuma tarefa, meta ou sessão de estudo para esta data.</p>
             </div>
           ) : (
             <div className="calendar-events-list">
@@ -378,7 +397,7 @@ function Calendar() {
                       {getEventIcon(event.type)}
                     </div>
 
-                    <span className={`calendar-event-type ${event.type}`}>
+                    <span className="calendar-event-type">
                       {getEventLabel(event.type)}
                     </span>
                   </div>
@@ -387,9 +406,7 @@ function Calendar() {
                   <p>{event.description}</p>
 
                   {event.type === "task" && event.status === "completed" && (
-                    <span className="calendar-event-status">
-                      Concluída
-                    </span>
+                    <span className="calendar-event-status">Concluída</span>
                   )}
 
                   {event.type === "goal" && (
@@ -402,7 +419,7 @@ function Calendar() {
 
                   {event.type === "study" && (
                     <span className="calendar-event-status">
-                      <Clock3 size={12} /> Sessão registrada
+                      <Clock3 size={13} /> Sessão registrada
                     </span>
                   )}
                 </article>
@@ -411,7 +428,7 @@ function Calendar() {
           )}
 
           <div className="calendar-summary">
-            <span>RESUMO DO MÊS</span>
+            <span>Resumo do mês</span>
 
             <div>
               <ListTodo size={15} />

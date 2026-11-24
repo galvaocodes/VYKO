@@ -1,7 +1,16 @@
-
-import { useState, type FormEvent } from "react";
 import {
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
+import {
+  AlertCircle,
   ArrowRight,
+  Eye,
+  EyeOff,
+  LoaderCircle,
   LockKeyhole,
   Mail,
 } from "lucide-react";
@@ -10,17 +19,32 @@ import { useAuth } from "../../contexts/AuthContext";
 import Register from "../Register/Register";
 import "./Login.css";
 
+/* Curvas de nível do "relevo" — a distorção orgânica vem do filtro SVG. */
+const peakRings = Array.from({ length: 30 }, (_, i) => 36 + i * 34);
+const ridgeRings = Array.from({ length: 16 }, (_, i) => 30 + i * 36);
+
+const pillars = [
+  { title: "Metas", text: "Defina objetivos e acompanhe cada passo." },
+  { title: "Finanças", text: "Entenda para onde o seu dinheiro vai." },
+  { title: "Rotina", text: "Hábitos que cabem de verdade no seu dia." },
+];
+
 export default function Login() {
   const { login } = useAuth();
+  const pageRef = useRef<HTMLElement>(null);
   const [showRegister, setShowRegister] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
+
     setError("");
     setIsSubmitting(true);
 
@@ -37,101 +61,225 @@ export default function Login() {
     }
   }
 
+  function handleKey(event: KeyboardEvent<HTMLInputElement>) {
+    setCapsLock(event.getModifierState("CapsLock"));
+  }
+
+  function handleMove(event: MouseEvent<HTMLElement>) {
+    const el = pageRef.current;
+    if (!el) return;
+    const x = event.clientX / window.innerWidth - 0.5;
+    const y = event.clientY / window.innerHeight - 0.5;
+    el.style.setProperty("--mx", x.toFixed(3));
+    el.style.setProperty("--my", y.toFixed(3));
+  }
+
   if (showRegister) {
-    return (
-      <Register onBackToLogin={() => setShowRegister(false)} />
-    );
+    return <Register onBackToLogin={() => setShowRegister(false)} />;
   }
 
   return (
-    <main className="login-page">
-      <section className="login-container">
-        <div className="login-brand">
-          <span className="login-brand-mark">V</span>
-          <span>VYKO</span>
+    <main className="login-page" ref={pageRef} onMouseMove={handleMove}>
+      {/* ---------- MAPA TOPOGRÁFICO ---------- */}
+      <div className="login-map" aria-hidden="true">
+        <div className="login-map-inner">
+          <svg
+            viewBox="0 0 1600 1000"
+            preserveAspectRatio="none"
+            focusable="false"
+          >
+            <defs>
+              <filter
+                id="topo-warp"
+                filterUnits="userSpaceOnUse"
+                x="-500"
+                y="-500"
+                width="2600"
+                height="2000"
+              >
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.0034 0.0052"
+                  numOctaves="3"
+                  seed="11"
+                  result="noise"
+                />
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="noise"
+                  scale="280"
+                  xChannelSelector="R"
+                  yChannelSelector="G"
+                />
+              </filter>
+            </defs>
+
+            <g filter="url(#topo-warp)" fill="none">
+              {peakRings.map((r, i) => (
+                <ellipse
+                  key={`p${r}`}
+                  cx="1150"
+                  cy="380"
+                  rx={r * 1.3}
+                  ry={r}
+                  className={i % 5 === 0 ? "topo-index" : "topo-line"}
+                />
+              ))}
+              {ridgeRings.map((r, i) => (
+                <ellipse
+                  key={`r${r}`}
+                  cx="240"
+                  cy="860"
+                  rx={r * 1.4}
+                  ry={r}
+                  className={i % 5 === 0 ? "topo-index" : "topo-line"}
+                />
+              ))}
+            </g>
+          </svg>
+
+          <div className="login-pin">
+            <span className="pin-dot" />
+            <span className="pin-stem" />
+            <div className="pin-card">
+              <small>Meta em andamento</small>
+              <strong>Reserva de emergência</strong>
+              <div className="pin-row">
+                <div className="pin-track">
+                  <div />
+                </div>
+                <em>72%</em>
+              </div>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <div className="login-heading">
-          <span className="login-eyebrow">SEU ESPAÇO PESSOAL</span>
-          <h1>Bem-vindo de volta.</h1>
-          <p>Entre na sua conta e continue de onde parou.</p>
-        </div>
+      <div className="login-veil" aria-hidden="true" />
 
-        <form className="login-form" onSubmit={handleSubmit}>
-          <label htmlFor="email">E-mail</label>
-
-          <div className="login-input-wrapper">
-            <Mail size={18} />
-            <input
-              id="email"
-              type="email"
-              placeholder="seu@email.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              autoComplete="email"
-              required
-            />
+      {/* ---------- FORMULÁRIO ---------- */}
+      <section className="login-side">
+        <div className="login-card">
+          <div className="login-heading">
+            <span className="login-eyebrow">Acesso</span>
+            <h1>
+              Bem-vindo <em>de volta.</em>
+            </h1>
+            <p>Entre na sua conta e continue de onde parou.</p>
           </div>
 
-          <label htmlFor="password">Senha</label>
+          <form className="login-form" onSubmit={handleSubmit}>
+            <div className="login-field">
+              <label htmlFor="email">E-mail</label>
+              <div className={`login-input-wrapper${error ? " has-error" : ""}`}>
+                <Mail size={18} aria-hidden="true" />
+                <input
+                  id="email"
+                  type="email"
+                  placeholder="seu@email.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  autoFocus
+                  required
+                />
+              </div>
+            </div>
 
-          <div className="login-input-wrapper">
-            <LockKeyhole size={18} />
-            <input
-              id="password"
-              type="password"
-              placeholder="Digite sua senha"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </div>
+            <div className="login-field">
+              <label htmlFor="password">Senha</label>
+              <div className={`login-input-wrapper${error ? " has-error" : ""}`}>
+                <LockKeyhole size={18} aria-hidden="true" />
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Digite sua senha"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  onKeyUp={handleKey}
+                  onKeyDown={handleKey}
+                  onBlur={() => setCapsLock(false)}
+                  autoComplete="current-password"
+                  aria-describedby={capsLock ? "caps-hint" : undefined}
+                  required
+                />
+                <button
+                  type="button"
+                  className="login-toggle"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
 
-          {error && (
-            <p className="login-error" role="alert">
-              {error}
-            </p>
-          )}
+              {capsLock && (
+                <p className="login-hint" id="caps-hint">
+                  Caps Lock está ativado.
+                </p>
+              )}
+            </div>
 
-          <button
-            className="login-submit"
-            type="submit"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Entrando..." : "Entrar na minha conta"}
-            {!isSubmitting && <ArrowRight size={18} />}
-          </button>
-        </form>
+            {error && (
+              <div className="login-error" role="alert">
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
 
-        <p className="login-switch">
-          Ainda não tem uma conta?{" "}
-          <button
-            type="button"
-            onClick={() => setShowRegister(true)}
-          >
-            Criar conta
-          </button>
-        </p>
+            <button className="login-submit" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <LoaderCircle className="login-spinner" size={18} aria-hidden="true" />
+                  Entrando...
+                </>
+              ) : (
+                <>
+                  Entrar
+                  <ArrowRight className="login-arrow" size={18} aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </form>
 
-        <p className="login-footer">
-          Organize sua vida. Do seu jeito.
-        </p>
+          <p className="login-switch">
+            Ainda não tem uma conta?{" "}
+            <button type="button" onClick={() => setShowRegister(true)}>
+              Criar conta
+            </button>
+          </p>
+        </div>
       </section>
 
-      <aside className="login-decoration">
-        <div className="login-decoration-content">
-          <span>CLAREZA PARA O QUE IMPORTA</span>
+      {/* ---------- EDITORIAL ---------- */}
+      <aside className="login-editorial">
+        <div className="login-statement">
+          <span className="login-eyebrow light">Organize sua vida</span>
           <h2>
-            Uma vida mais organizada começa com pequenas decisões.
+            Menos ruído.
+            <br />
+            <em>Mais direção.</em>
           </h2>
           <p>
-            Seu espaço para acompanhar objetivos, cuidar das finanças
-            e construir uma rotina com mais intenção.
+            Metas, finanças e rotina em um só lugar, para você enxergar
+            o caminho inteiro e dar o próximo passo com clareza.
           </p>
         </div>
 
-        <span className="login-decoration-number">01 / VYKO</span>
+        <ul className="login-pillars">
+          {pillars.map((pillar) => (
+            <li key={pillar.title}>
+              <strong>{pillar.title}</strong>
+              <span>{pillar.text}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="login-legal">
+          <span>Do seu jeito.</span>
+          <span>© {new Date().getFullYear()} Vyko</span>
+        </div>
       </aside>
     </main>
   );

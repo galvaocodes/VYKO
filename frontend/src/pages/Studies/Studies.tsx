@@ -1,19 +1,17 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import {
   Plus,
   BookOpen,
   Clock3,
-  CalendarDays,
-  GraduationCap,
   Pencil,
   Trash2,
   X,
   LoaderCircle,
-  BookMarked,
-  Timer,
-  History,
-  PlayCircle,
+  Play,
+  Square,
+  Minus,
+  Flame,
 } from "lucide-react";
 
 import studyService from "../../services/studyService";
@@ -26,6 +24,28 @@ import type {
 } from "../../types/study";
 
 import "./Studies.css";
+
+/* =========================================================
+   Constantes e tipos
+========================================================= */
+
+const GOAL_KEY = "vyko.studies.weeklyGoalMinutes";
+const TIMER_KEY = "vyko.studies.timer";
+const DEFAULT_GOAL = 600;
+const PAGE_SIZE = 15;
+
+const SUBJECT_COLORS = [
+  "#b98d5b",
+  "#93a883",
+  "#c97d66",
+  "#d2ad66",
+  "#7f9a93",
+  "#8f8aa8",
+  "#a98598",
+  "#b8aa8c",
+];
+
+const DURATION_PRESETS = [25, 45, 60, 90, 120];
 
 const emptySummary: StudySummary = {
   total_minutes: 0,
@@ -40,22 +60,143 @@ const emptySummary: StudySummary = {
 const emptySubjectForm: StudySubjectCreate = {
   name: "",
   description: "",
-  color: "#A18A70",
+  color: SUBJECT_COLORS[0],
 };
+
+type TimerState = { subjectId: string; startedAt: number };
+
+/* =========================================================
+   Utilidades de data e formatação
+========================================================= */
+
+function keyOf(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function parseKey(key: string) {
+  return new Date(`${key}T00:00:00`);
+}
+
+function addDays(key: string, amount: number) {
+  const date = parseKey(key);
+  date.setDate(date.getDate() + amount);
+  return keyOf(date);
+}
+
+function daysBetween(fromKey: string, toKey: string) {
+  return Math.round((parseKey(toKey).getTime() - parseKey(fromKey).getTime()) / 86400000);
+}
 
 function formatDuration(minutes: number) {
   const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
+  const rest = minutes % 60;
 
-  if (hours === 0) return `${remainingMinutes} min`;
-  if (remainingMinutes === 0) return `${hours}h`;
+  if (hours === 0) return `${rest} min`;
+  if (rest === 0) return `${hours}h`;
 
-  return `${hours}h ${remainingMinutes}min`;
+  return `${hours}h ${rest}min`;
 }
 
-function formatDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString("pt-BR");
+function formatCompact(minutes: number) {
+  if (minutes <= 0) return "";
+  if (minutes < 60) return `${minutes}m`;
+
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+
+  return rest === 0 ? `${hours}h` : `${hours}h${String(rest).padStart(2, "0")}`;
 }
+
+function formatClock(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return [hours, minutes, seconds].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function formatDayLabel(key: string, todayKey: string) {
+  if (key === todayKey) return "Hoje";
+  if (key === addDays(todayKey, -1)) return "Ontem";
+
+  return parseKey(key).toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+}
+
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+function readGoal() {
+  try {
+    const stored = Number(localStorage.getItem(GOAL_KEY));
+    return Number.isFinite(stored) && stored >= 60 ? stored : DEFAULT_GOAL;
+  } catch {
+    return DEFAULT_GOAL;
+  }
+}
+
+function readTimer(): TimerState | null {
+  try {
+    const raw = localStorage.getItem(TIMER_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as TimerState;
+    return parsed.subjectId && Number.isFinite(parsed.startedAt) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/* =========================================================
+   Modal reutilizável
+========================================================= */
+
+type ModalProps = {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+function Modal({ title, onClose, children }: ModalProps) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="study-modal-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="study-modal" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="study-modal-header">
+          <h2>{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Fechar">
+            <X size={18} />
+          </button>
+        </div>
+
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   Página
+========================================================= */
 
 function Studies() {
   const [subjects, setSubjects] = useState<StudySubject[]>([]);
@@ -68,12 +209,8 @@ function Studies() {
 
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
-
-  const [editingSubject, setEditingSubject] =
-    useState<StudySubject | null>(null);
-
-  const [subjectForm, setSubjectForm] =
-    useState<StudySubjectCreate>(emptySubjectForm);
+  const [editingSubject, setEditingSubject] = useState<StudySubject | null>(null);
+  const [subjectForm, setSubjectForm] = useState<StudySubjectCreate>(emptySubjectForm);
 
   const [sessionForm, setSessionForm] = useState({
     subject_id: "",
@@ -82,17 +219,26 @@ function Studies() {
     notes: "",
   });
 
-  async function loadData() {
+  const [weeklyGoal, setWeeklyGoal] = useState(readGoal);
+  const [timer, setTimer] = useState<TimerState | null>(readTimer);
+  const [timerSubjectId, setTimerSubjectId] = useState("");
+  const [now, setNow] = useState(Date.now());
+
+  const [historyFilter, setHistoryFilter] = useState("all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  /* ---------- Dados ---------- */
+
+  const loadData = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError("");
 
-      const [subjectsData, sessionsData, summaryData] =
-        await Promise.all([
-          studyService.getSubjects(),
-          studyService.getSessions(),
-          studyService.getSummary(),
-        ]);
+      const [subjectsData, sessionsData, summaryData] = await Promise.all([
+        studyService.getSubjects(),
+        studyService.getSessions(),
+        studyService.getSummary(),
+      ]);
 
       setSubjects(subjectsData);
       setSessions(sessionsData);
@@ -106,11 +252,160 @@ function Studies() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
+
+  /* ---------- Persistência local (meta e cronômetro) ---------- */
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(GOAL_KEY, String(weeklyGoal));
+    } catch {
+      /* armazenamento indisponível: segue sem persistir */
+    }
+  }, [weeklyGoal]);
+
+  useEffect(() => {
+    try {
+      if (timer) localStorage.setItem(TIMER_KEY, JSON.stringify(timer));
+      else localStorage.removeItem(TIMER_KEY);
+    } catch {
+      /* idem */
+    }
+  }, [timer]);
+
+  useEffect(() => {
+    if (!timer) return;
+
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [timer]);
+
+  /* ---------- Derivados ---------- */
+
+  const activeSubjects = useMemo(
+    () => subjects.filter((subject) => subject.is_active),
+    [subjects]
+  );
+
+  const subjectMap = useMemo(
+    () => new Map(subjects.map((subject) => [subject.id, subject])),
+    [subjects]
+  );
+
+  const todayKey = keyOf(new Date());
+
+  const analytics = useMemo(() => {
+    const byDay = new Map<string, number>();
+    const bySubject = new Map<string, { minutes: number; count: number; last: string; week: number }>();
+
+    const dow = (parseKey(todayKey).getDay() + 6) % 7;
+    const weekStart = addDays(todayKey, -dow);
+
+    for (const session of sessions) {
+      const day = session.study_date.slice(0, 10);
+      byDay.set(day, (byDay.get(day) ?? 0) + session.duration_minutes);
+
+      const entry = bySubject.get(session.subject_id) ?? { minutes: 0, count: 0, last: "", week: 0 };
+      entry.minutes += session.duration_minutes;
+      entry.count += 1;
+      if (day > entry.last) entry.last = day;
+      if (day >= weekStart && day <= todayKey) entry.week += session.duration_minutes;
+      bySubject.set(session.subject_id, entry);
+    }
+
+    let week = 0;
+    for (const [day, minutes] of byDay) {
+      if (day >= weekStart && day <= todayKey) week += minutes;
+    }
+
+    const last7 = Array.from({ length: 7 }, (_, i) => {
+      const key = addDays(todayKey, i - 6);
+      return {
+        key,
+        minutes: byDay.get(key) ?? 0,
+        label: parseKey(key).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", ""),
+      };
+    });
+
+    /* sequências */
+    let current = 0;
+    let cursor = byDay.has(todayKey) ? todayKey : addDays(todayKey, -1);
+    while (byDay.has(cursor)) {
+      current += 1;
+      cursor = addDays(cursor, -1);
+    }
+
+    const days = [...byDay.keys()].sort();
+    let best = 0;
+    let run = 0;
+    days.forEach((day, i) => {
+      run = i > 0 && daysBetween(days[i - 1], day) === 1 ? run + 1 : 1;
+      if (run > best) best = run;
+    });
+
+    return {
+      today: byDay.get(todayKey) ?? 0,
+      week,
+      last7,
+      max7: Math.max(1, ...last7.map((d) => d.minutes)),
+      current,
+      best,
+      bySubject,
+      daysLeft: 7 - dow,
+    };
+  }, [sessions, todayKey]);
+
+  const totalSubjectMinutes = activeSubjects.reduce(
+    (sum, subject) => sum + (analytics.bySubject.get(subject.id)?.minutes ?? 0),
+    0
+  );
+
+  const goalRemaining = Math.max(0, weeklyGoal - analytics.week);
+  const goalPercent = Math.min(100, Math.round((analytics.week / weeklyGoal) * 100));
+  const perDay = Math.ceil(goalRemaining / analytics.daysLeft);
+
+  const suggestedSubjectId = useMemo(() => {
+    let best: { id: string; last: string } | null = null;
+
+    for (const subject of activeSubjects) {
+      const last = analytics.bySubject.get(subject.id)?.last ?? "";
+      if (!best || last > best.last) best = { id: subject.id, last };
+    }
+
+    return best?.id ?? "";
+  }, [activeSubjects, analytics.bySubject]);
+
+  const filteredSessions = useMemo(
+    () =>
+      sessions
+        .filter((s) => historyFilter === "all" || s.subject_id === historyFilter)
+        .slice()
+        .sort((a, b) => b.study_date.localeCompare(a.study_date)),
+    [sessions, historyFilter]
+  );
+
+  const historyGroups = useMemo(() => {
+    const groups = new Map<string, StudySession[]>();
+
+    for (const session of filteredSessions.slice(0, visibleCount)) {
+      const day = session.study_date.slice(0, 10);
+      const list = groups.get(day) ?? [];
+      list.push(session);
+      groups.set(day, list);
+    }
+
+    return [...groups.entries()];
+  }, [filteredSessions, visibleCount]);
+
+  const timerSubject = timer ? subjectMap.get(timer.subjectId) : undefined;
+  const elapsedSeconds = timer ? Math.max(0, Math.floor((now - timer.startedAt) / 1000)) : 0;
+  const selectedTimerSubject = timerSubjectId || suggestedSubjectId;
+
+  /* ---------- Ações: matérias ---------- */
 
   function openCreateSubject() {
     setEditingSubject(null);
@@ -128,9 +423,7 @@ function Studies() {
     setSubjectModalOpen(true);
   }
 
-  async function handleSubjectSubmit(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubjectSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!subjectForm.name.trim()) return;
@@ -140,63 +433,15 @@ function Studies() {
       setError("");
 
       if (editingSubject) {
-        await studyService.updateSubject(
-          editingSubject.id,
-          subjectForm
-        );
+        await studyService.updateSubject(editingSubject.id, subjectForm);
       } else {
         await studyService.createSubject(subjectForm);
       }
 
       setSubjectModalOpen(false);
-      await loadData();
+      await loadData(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível salvar a matéria."
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSessionSubmit(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
-    event.preventDefault();
-
-    if (!sessionForm.subject_id || sessionForm.duration_minutes <= 0) {
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setError("");
-
-      await studyService.createSession({
-        subject_id: sessionForm.subject_id,
-        duration_minutes: Number(sessionForm.duration_minutes),
-        study_date: sessionForm.study_date,
-        notes: sessionForm.notes.trim() || null,
-      });
-
-      setSessionModalOpen(false);
-
-      setSessionForm({
-        subject_id: "",
-        duration_minutes: 60,
-        study_date: new Date().toLocaleDateString("en-CA"),
-        notes: "",
-      });
-
-      await loadData();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível registrar a sessão."
-      );
+      setError(err instanceof Error ? err.message : "Não foi possível salvar a matéria.");
     } finally {
       setSaving(false);
     }
@@ -211,14 +456,50 @@ function Studies() {
 
     try {
       setError("");
+      if (timer?.subjectId === subject.id) setTimer(null);
       await studyService.deleteSubject(subject.id);
-      await loadData();
+      await loadData(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível excluir a matéria."
-      );
+      setError(err instanceof Error ? err.message : "Não foi possível excluir a matéria.");
+    }
+  }
+
+  /* ---------- Ações: sessões ---------- */
+
+  function openSessionModal() {
+    setSessionForm({
+      subject_id: suggestedSubjectId,
+      duration_minutes: 60,
+      study_date: new Date().toLocaleDateString("en-CA"),
+      notes: "",
+    });
+    setSessionModalOpen(true);
+  }
+
+  async function handleSessionSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const minutes = Math.round(Number(sessionForm.duration_minutes));
+
+    if (!sessionForm.subject_id || !Number.isFinite(minutes) || minutes < 1) return;
+
+    try {
+      setSaving(true);
+      setError("");
+
+      await studyService.createSession({
+        subject_id: sessionForm.subject_id,
+        duration_minutes: minutes,
+        study_date: sessionForm.study_date,
+        notes: sessionForm.notes.trim() || null,
+      });
+
+      setSessionModalOpen(false);
+      await loadData(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível registrar a sessão.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -228,458 +509,587 @@ function Studies() {
     try {
       setError("");
       await studyService.deleteSession(session.id);
-      await loadData();
+      await loadData(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível excluir a sessão.");
+    }
+  }
+
+  /* ---------- Cronômetro ---------- */
+
+  function startTimer() {
+    if (!selectedTimerSubject) return;
+
+    setNow(Date.now());
+    setTimer({ subjectId: selectedTimerSubject, startedAt: Date.now() });
+  }
+
+  async function finishTimer() {
+    if (!timer) return;
+
+    const minutes = Math.min(1440, Math.max(1, Math.round((Date.now() - timer.startedAt) / 60000)));
+
+    try {
+      setSaving(true);
+      setError("");
+
+      await studyService.createSession({
+        subject_id: timer.subjectId,
+        duration_minutes: minutes,
+        study_date: new Date(timer.startedAt).toLocaleDateString("en-CA"),
+        notes: null,
+      });
+
+      setTimer(null);
+      await loadData(true);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível excluir a sessão."
+          : "Não foi possível salvar a sessão. O cronômetro continua ativo."
       );
+    } finally {
+      setSaving(false);
     }
   }
 
-  const activeSubjects = subjects.filter((subject) => subject.is_active);
+  function discardTimer() {
+    if (window.confirm("Descartar o tempo deste cronômetro sem salvar?")) setTimer(null);
+  }
 
-  const subjectMap = new Map(
-    subjects.map((subject) => [subject.id, subject])
-  );
+  /* =========================================================
+     Render
+  ========================================================= */
+
+  const hasSubjects = activeSubjects.length > 0;
 
   return (
-    <main className="studies-page">
+    <section className="studies-page">
       <header className="studies-header">
         <div>
-          <span className="studies-eyebrow">VYKO · DESENVOLVIMENTO PESSOAL</span>
           <h1>Estudos</h1>
-          <p>
-            Acompanhe seu aprendizado e construa sua evolução todos os dias.
-          </p>
+          <p>Planeje a semana, acompanhe o ritmo e veja onde o seu tempo está indo.</p>
         </div>
 
-        <button
-          className="study-primary-button"
-          onClick={() => setSessionModalOpen(true)}
-          disabled={activeSubjects.length === 0}
-        >
-          <Plus size={17} />
-          Registrar estudo
-        </button>
+        <div className="studies-header-actions">
+          <button className="study-secondary-button" onClick={openCreateSubject}>
+            <Plus size={16} />
+            Nova matéria
+          </button>
+
+          <button className="study-primary-button" onClick={openSessionModal} disabled={!hasSubjects}>
+            <Plus size={16} />
+            Registrar estudo
+          </button>
+        </div>
       </header>
 
       {error && (
         <div className="studies-error" role="alert">
-          {error}
+          <span>{error}</span>
+          <button onClick={() => setError("")} aria-label="Fechar aviso">
+            <X size={16} />
+          </button>
         </div>
       )}
 
-      <section className="studies-overview">
-        <article className="study-stat-card">
-          <div className="study-stat-icon">
-            <Clock3 size={19} />
+      {loading ? (
+        <div className="studies-loading">
+          <LoaderCircle size={22} className="study-spinner" />
+          Carregando seus estudos...
+        </div>
+      ) : !hasSubjects ? (
+        <div className="study-panel studies-empty">
+          <div className="studies-empty-icon">
+            <BookOpen size={24} />
           </div>
-          <span>Total estudado</span>
-          <strong>{formatDuration(summary.total_minutes)}</strong>
-          <small>{summary.total_sessions} sessões registradas</small>
-        </article>
-
-        <article className="study-stat-card">
-          <div className="study-stat-icon">
-            <CalendarDays size={19} />
-          </div>
-          <span>Hoje</span>
-          <strong>{formatDuration(summary.today_minutes)}</strong>
-          <small>Tempo de estudo diário</small>
-        </article>
-
-        <article className="study-stat-card">
-          <div className="study-stat-icon">
-            <Timer size={19} />
-          </div>
-          <span>Esta semana</span>
-          <strong>{formatDuration(summary.week_minutes)}</strong>
-          <small>Tempo acumulado na semana</small>
-        </article>
-
-        <article className="study-stat-card">
-          <div className="study-stat-icon">
-            <GraduationCap size={19} />
-          </div>
-          <span>Matérias ativas</span>
-          <strong>{summary.subjects_count}</strong>
-          <small>Disciplinas em andamento</small>
-        </article>
-      </section>
-
-      <section className="studies-content">
-        <div className="studies-section-heading">
-          <div>
-            <h2>Minhas matérias</h2>
-            <p>Organize os assuntos que você está aprendendo.</p>
-          </div>
-
-          <button
-            className="study-secondary-button"
-            onClick={openCreateSubject}
-          >
+          <h3>Comece pela primeira matéria</h3>
+          <p>
+            Cadastre o que você está estudando. Depois disso, o cronômetro, a meta semanal e o
+            histórico passam a funcionar automaticamente.
+          </p>
+          <button className="study-primary-button" onClick={openCreateSubject}>
             <Plus size={16} />
-            Nova matéria
+            Criar matéria
           </button>
         </div>
-
-        {loading ? (
-          <div className="studies-loading">
-            <LoaderCircle size={24} className="study-spinner" />
-            Carregando seus estudos...
-          </div>
-        ) : activeSubjects.length === 0 ? (
-          <div className="studies-empty">
-            <div className="studies-empty-icon">
-              <BookOpen size={27} />
+      ) : (
+        <>
+          {/* ---------- Indicadores ---------- */}
+          <section className="study-panel studies-stats" aria-label="Resumo">
+            <div className="study-stat">
+              <span>Hoje</span>
+              <strong>{formatDuration(analytics.today)}</strong>
+              <small>{analytics.today > 0 ? "Bom ritmo" : "Nada registrado ainda"}</small>
             </div>
-            <h3>Seu aprendizado começa aqui</h3>
-            <p>
-              Cadastre sua primeira matéria para começar a registrar suas
-              sessões de estudo.
-            </p>
-            <button
-              className="study-primary-button"
-              onClick={openCreateSubject}
-            >
-              <Plus size={16} />
-              Criar primeira matéria
-            </button>
-          </div>
-        ) : (
-          <div className="study-subjects-grid">
-            {activeSubjects.map((subject) => {
-              const subjectSessions = sessions.filter(
-                (session) => session.subject_id === subject.id
-              );
 
-              const subjectMinutes = subjectSessions.reduce(
-                (total, session) => total + session.duration_minutes,
-                0
-              );
+            <div className="study-stat">
+              <span>Esta semana</span>
+              <strong>{formatDuration(analytics.week)}</strong>
+              <small>{goalPercent}% da meta de {formatDuration(weeklyGoal)}</small>
+            </div>
 
-              return (
-                <article className="study-subject-card" key={subject.id}>
-                  <div
-                    className="study-subject-indicator"
-                    style={{ backgroundColor: subject.color }}
-                  />
+            <div className="study-stat">
+              <span>Sequência</span>
+              <strong className="study-streak">
+                <Flame size={20} />
+                {plural(analytics.current, "dia", "dias")}
+              </strong>
+              <small>Melhor: {plural(analytics.best, "dia", "dias")}</small>
+            </div>
 
-                  <div className="study-subject-top">
-                    <div className="study-subject-icon">
-                      <BookMarked size={19} />
-                    </div>
+            <div className="study-stat">
+              <span>Total estudado</span>
+              <strong>{formatDuration(summary.total_minutes)}</strong>
+              <small>
+                {plural(summary.total_sessions, "sessão", "sessões")} em{" "}
+                {plural(activeSubjects.length, "matéria", "matérias")}
+              </small>
+            </div>
+          </section>
 
-                    <div className="study-subject-actions">
-                      <button
-                        title="Editar matéria"
-                        onClick={() => openEditSubject(subject)}
-                      >
-                        <Pencil size={15} />
-                      </button>
-
-                      <button
-                        title="Excluir matéria"
-                        onClick={() => handleDeleteSubject(subject)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <h3>{subject.name}</h3>
-
-                  <p>
-                    {subject.description || "Nenhuma descrição adicionada."}
-                  </p>
-
-                  <div className="study-subject-footer">
-                    <span>
-                      <Clock3 size={14} />
-                      {formatDuration(subjectMinutes)}
-                    </span>
-
-                    <span>
-                      {subjectSessions.length} sessões
-                    </span>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <section className="studies-content study-history-section">
-        <div className="studies-section-heading">
-          <div>
-            <h2>Histórico de estudos</h2>
-            <p>Acompanhe suas últimas sessões registradas.</p>
-          </div>
-
-          <History size={19} />
-        </div>
-
-        {loading ? (
-          <div className="studies-loading">
-            Carregando histórico...
-          </div>
-        ) : sessions.length === 0 ? (
-          <div className="studies-history-empty">
-            <PlayCircle size={23} />
-            <span>Suas sessões de estudo aparecerão aqui.</span>
-          </div>
-        ) : (
-          <div className="study-sessions-list">
-            {sessions.map((session) => {
-              const subject = subjectMap.get(session.subject_id);
-
-              return (
-                <article className="study-session-item" key={session.id}>
-                  <div
-                    className="study-session-indicator"
-                    style={{
-                      backgroundColor: subject?.color || "#A18A70",
-                    }}
-                  />
-
-                  <div className="study-session-info">
-                    <strong>{subject?.name || "Matéria removida"}</strong>
-
-                    <span>
-                      {formatDate(session.study_date)}
-                      {session.notes ? ` · ${session.notes}` : ""}
-                    </span>
-                  </div>
-
-                  <div className="study-session-duration">
-                    <Clock3 size={15} />
-                    {formatDuration(session.duration_minutes)}
-                  </div>
-
-                  <button
-                    className="study-session-delete"
-                    title="Excluir sessão"
-                    onClick={() => handleDeleteSession(session)}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {subjectModalOpen && (
-        <div
-          className="study-modal-overlay"
-          onMouseDown={() => setSubjectModalOpen(false)}
-        >
-          <div
-            className="study-modal"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="study-modal-header">
-              <div>
-                <span className="studies-eyebrow">VYKO · ESTUDOS</span>
-                <h2>
-                  {editingSubject ? "Editar matéria" : "Nova matéria"}
-                </h2>
+          {/* ---------- Ritmo + cronômetro ---------- */}
+          <div className="studies-dashboard">
+            <section className="study-panel study-rhythm">
+              <div className="study-panel-head">
+                <div>
+                  <h2>Ritmo da semana</h2>
+                  <p>Minutos estudados nos últimos 7 dias.</p>
+                </div>
               </div>
 
-              <button onClick={() => setSubjectModalOpen(false)}>
-                <X size={19} />
+              <div className="study-chart" role="img" aria-label="Estudo por dia nos últimos 7 dias">
+                {analytics.last7.map((day) => (
+                  <div
+                    key={day.key}
+                    className={`study-day ${day.key === todayKey ? "today" : ""}`}
+                    title={`${day.label}: ${formatDuration(day.minutes)}`}
+                  >
+                    <span className="study-day-value">{formatCompact(day.minutes)}</span>
+                    <div className="study-day-track">
+                      <i style={{ height: `${(day.minutes / analytics.max7) * 100}%` }} />
+                    </div>
+                    <span className="study-day-label">{day.label}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="study-goal">
+                <div className="study-goal-head">
+                  <div>
+                    <span className="study-goal-title">Meta semanal</span>
+                    <strong>
+                      {formatDuration(analytics.week)} <em>de {formatDuration(weeklyGoal)}</em>
+                    </strong>
+                  </div>
+
+                  <div className="study-stepper" role="group" aria-label="Ajustar meta semanal">
+                    <button
+                      onClick={() => setWeeklyGoal((g) => Math.max(60, g - 60))}
+                      aria-label="Diminuir meta em 1 hora"
+                    >
+                      <Minus size={15} />
+                    </button>
+                    <button
+                      onClick={() => setWeeklyGoal((g) => Math.min(6000, g + 60))}
+                      aria-label="Aumentar meta em 1 hora"
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className={`study-meter ${goalRemaining === 0 ? "done" : ""}`}
+                  role="progressbar"
+                  aria-valuenow={goalPercent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Progresso da meta semanal"
+                >
+                  <i style={{ width: `${goalPercent}%` }} />
+                </div>
+
+                <p className="study-goal-note">
+                  {goalRemaining === 0
+                    ? "Meta da semana concluída."
+                    : `Faltam ${formatDuration(goalRemaining)}. Cerca de ${formatDuration(perDay)} por dia até domingo.`}
+                </p>
+              </div>
+            </section>
+
+            <section className="study-panel study-timer">
+              <div className="study-panel-head">
+                <div>
+                  <h2>Cronômetro</h2>
+                  <p>O tempo vira uma sessão ao encerrar.</p>
+                </div>
+              </div>
+
+              {timer ? (
+                <div className="study-timer-running">
+                  <span className="study-timer-subject">
+                    <i style={{ background: timerSubject?.color || SUBJECT_COLORS[0] }} />
+                    {timerSubject?.name || "Matéria removida"}
+                  </span>
+
+                  <strong className="study-clock" aria-live="off">
+                    {formatClock(elapsedSeconds)}
+                  </strong>
+
+                  <div className="study-timer-actions">
+                    <button className="study-primary-button" onClick={finishTimer} disabled={saving}>
+                      <Square size={15} />
+                      {saving ? "Salvando..." : "Encerrar e salvar"}
+                    </button>
+                    <button className="study-secondary-button" onClick={discardTimer} disabled={saving}>
+                      Descartar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="study-timer-idle">
+                  <label htmlFor="study-timer-subject">Matéria</label>
+                  <select
+                    id="study-timer-subject"
+                    value={selectedTimerSubject}
+                    onChange={(event) => setTimerSubjectId(event.target.value)}
+                  >
+                    {activeSubjects.map((subject) => (
+                      <option key={subject.id} value={subject.id}>
+                        {subject.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <strong className="study-clock idle">00:00:00</strong>
+
+                  <button className="study-primary-button" onClick={startTimer}>
+                    <Play size={15} />
+                    Iniciar
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* ---------- Matérias ---------- */}
+          <section className="study-panel studies-content">
+            <div className="study-panel-head">
+              <div>
+                <h2>Matérias</h2>
+                <p>Tempo total, ritmo da semana e quando cada uma foi estudada pela última vez.</p>
+              </div>
+            </div>
+
+            <div className="study-subjects-grid">
+              {activeSubjects.map((subject) => {
+                const stats = analytics.bySubject.get(subject.id);
+                const minutes = stats?.minutes ?? 0;
+                const share = totalSubjectMinutes > 0 ? (minutes / totalSubjectMinutes) * 100 : 0;
+                const since = stats?.last ? daysBetween(stats.last, todayKey) : null;
+
+                const status =
+                  since === null
+                    ? "Ainda sem sessões"
+                    : since === 0
+                      ? "Estudada hoje"
+                      : since === 1
+                        ? "Estudada ontem"
+                        : `Sem estudar há ${since} dias`;
+
+                return (
+                  <article
+                    className="study-subject-card"
+                    key={subject.id}
+                    style={{ ["--c" as string]: subject.color }}
+                  >
+                    <div className="study-subject-top">
+                      <h3>
+                        <i />
+                        {subject.name}
+                      </h3>
+
+                      <div className="study-subject-actions">
+                        <button
+                          aria-label={`Editar ${subject.name}`}
+                          title="Editar matéria"
+                          onClick={() => openEditSubject(subject)}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          aria-label={`Excluir ${subject.name}`}
+                          title="Excluir matéria"
+                          onClick={() => handleDeleteSubject(subject)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p>{subject.description || "Sem descrição."}</p>
+
+                    <dl className="study-subject-numbers">
+                      <div>
+                        <dt>Total</dt>
+                        <dd>{formatDuration(minutes)}</dd>
+                      </div>
+                      <div>
+                        <dt>Semana</dt>
+                        <dd>{formatDuration(stats?.week ?? 0)}</dd>
+                      </div>
+                      <div>
+                        <dt>Sessões</dt>
+                        <dd>{stats?.count ?? 0}</dd>
+                      </div>
+                    </dl>
+
+                    <div className="study-share" title={`${Math.round(share)}% do tempo total`}>
+                      <i style={{ width: `${share}%` }} />
+                    </div>
+
+                    <div className={`study-subject-status ${since !== null && since >= 7 ? "stale" : ""}`}>
+                      {status}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* ---------- Histórico ---------- */}
+          <section className="study-panel studies-content">
+            <div className="study-panel-head study-history-head">
+              <div>
+                <h2>Histórico</h2>
+                <p>{plural(filteredSessions.length, "sessão registrada", "sessões registradas")}</p>
+              </div>
+
+              <select
+                className="study-history-filter"
+                aria-label="Filtrar por matéria"
+                value={historyFilter}
+                onChange={(event) => {
+                  setHistoryFilter(event.target.value);
+                  setVisibleCount(PAGE_SIZE);
+                }}
+              >
+                <option value="all">Todas as matérias</option>
+                {subjects.map((subject) => (
+                  <option key={subject.id} value={subject.id}>
+                    {subject.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {filteredSessions.length === 0 ? (
+              <div className="studies-history-empty">
+                <Clock3 size={20} />
+                <span>As sessões registradas aparecem aqui, agrupadas por dia.</span>
+              </div>
+            ) : (
+              <>
+                {historyGroups.map(([day, list]) => (
+                  <div className="study-history-day" key={day}>
+                    <div className="study-history-day-head">
+                      <h3>{formatDayLabel(day, todayKey)}</h3>
+                      <span>{formatDuration(list.reduce((s, x) => s + x.duration_minutes, 0))}</span>
+                    </div>
+
+                    <ul className="study-sessions-list">
+                      {list.map((session) => {
+                        const subject = subjectMap.get(session.subject_id);
+
+                        return (
+                          <li
+                            className="study-session-item"
+                            key={session.id}
+                            style={{ ["--c" as string]: subject?.color || SUBJECT_COLORS[0] }}
+                          >
+                            <div className="study-session-info">
+                              <strong>{subject?.name || "Matéria removida"}</strong>
+                              {session.notes && <span>{session.notes}</span>}
+                            </div>
+
+                            <span className="study-session-duration">
+                              {formatDuration(session.duration_minutes)}
+                            </span>
+
+                            <button
+                              className="study-session-delete"
+                              aria-label="Excluir sessão"
+                              title="Excluir sessão"
+                              onClick={() => handleDeleteSession(session)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+
+                {filteredSessions.length > visibleCount && (
+                  <button
+                    className="study-secondary-button study-more"
+                    onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                  >
+                    Mostrar mais
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+        </>
+      )}
+
+      {/* ---------- Modais ---------- */}
+      {subjectModalOpen && (
+        <Modal
+          title={editingSubject ? "Editar matéria" : "Nova matéria"}
+          onClose={() => setSubjectModalOpen(false)}
+        >
+          <form onSubmit={handleSubjectSubmit}>
+            <label>
+              Nome
+              <input
+                autoFocus
+                maxLength={120}
+                placeholder="Ex.: Cálculo II"
+                value={subjectForm.name}
+                onChange={(event) => setSubjectForm({ ...subjectForm, name: event.target.value })}
+                required
+              />
+            </label>
+
+            <label>
+              Descrição
+              <textarea
+                rows={3}
+                placeholder="O que você quer dominar nesta matéria?"
+                value={subjectForm.description || ""}
+                onChange={(event) =>
+                  setSubjectForm({ ...subjectForm, description: event.target.value })
+                }
+              />
+            </label>
+
+            <div className="study-field">
+              <span>Cor</span>
+              <div className="study-swatches" role="group" aria-label="Cor da matéria">
+                {SUBJECT_COLORS.map((color) => (
+                  <button
+                    type="button"
+                    key={color}
+                    className={subjectForm.color === color ? "selected" : ""}
+                    style={{ background: color }}
+                    aria-label={`Cor ${color}`}
+                    aria-pressed={subjectForm.color === color}
+                    onClick={() => setSubjectForm({ ...subjectForm, color })}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="study-modal-actions">
+              <button type="button" className="study-cancel-button" onClick={() => setSubjectModalOpen(false)}>
+                Cancelar
+              </button>
+              <button type="submit" className="study-primary-button" disabled={saving}>
+                {saving ? "Salvando..." : editingSubject ? "Salvar alterações" : "Criar matéria"}
               </button>
             </div>
-
-            <form onSubmit={handleSubjectSubmit}>
-              <label>
-                Nome da matéria
-                <input
-                  autoFocus
-                  maxLength={120}
-                  placeholder="Ex.: Programação"
-                  value={subjectForm.name}
-                  onChange={(event) =>
-                    setSubjectForm({
-                      ...subjectForm,
-                      name: event.target.value,
-                    })
-                  }
-                  required
-                />
-              </label>
-
-              <label>
-                Descrição
-                <textarea
-                  rows={3}
-                  placeholder="Descreva o que você está estudando..."
-                  value={subjectForm.description || ""}
-                  onChange={(event) =>
-                    setSubjectForm({
-                      ...subjectForm,
-                      description: event.target.value,
-                    })
-                  }
-                />
-              </label>
-
-              <label>
-                Cor da matéria
-                <input
-                  type="color"
-                  value={subjectForm.color || "#A18A70"}
-                  onChange={(event) =>
-                    setSubjectForm({
-                      ...subjectForm,
-                      color: event.target.value,
-                    })
-                  }
-                />
-              </label>
-
-              <div className="study-modal-actions">
-                <button
-                  type="button"
-                  className="study-cancel-button"
-                  onClick={() => setSubjectModalOpen(false)}
-                >
-                  Cancelar
-                </button>
-
-                <button
-                  type="submit"
-                  className="study-primary-button"
-                  disabled={saving}
-                >
-                  {saving
-                    ? "Salvando..."
-                    : editingSubject
-                      ? "Salvar alterações"
-                      : "Criar matéria"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
 
       {sessionModalOpen && (
-        <div
-          className="study-modal-overlay"
-          onMouseDown={() => setSessionModalOpen(false)}
-        >
-          <div
-            className="study-modal"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="study-modal-header">
-              <div>
-                <span className="studies-eyebrow">VYKO · ESTUDOS</span>
-                <h2>Registrar estudo</h2>
-              </div>
+        <Modal title="Registrar estudo" onClose={() => setSessionModalOpen(false)}>
+          <form onSubmit={handleSessionSubmit}>
+            <label>
+              Matéria
+              <select
+                value={sessionForm.subject_id}
+                onChange={(event) => setSessionForm({ ...sessionForm, subject_id: event.target.value })}
+                required
+              >
+                <option value="">Selecione uma matéria</option>
+                {activeSubjects.map((subject) => (
+                  <option key={subject.id} value={subject.id}>
+                    {subject.name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-              <button onClick={() => setSessionModalOpen(false)}>
-                <X size={19} />
-              </button>
+            <div className="study-field">
+              <span>Duração</span>
+              <div className="study-presets" role="group" aria-label="Durações rápidas">
+                {DURATION_PRESETS.map((minutes) => (
+                  <button
+                    type="button"
+                    key={minutes}
+                    className={sessionForm.duration_minutes === minutes ? "selected" : ""}
+                    aria-pressed={sessionForm.duration_minutes === minutes}
+                    onClick={() => setSessionForm({ ...sessionForm, duration_minutes: minutes })}
+                  >
+                    {formatDuration(minutes)}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <form onSubmit={handleSessionSubmit}>
+            <div className="study-form-row">
               <label>
-                Matéria
-                <select
-                  value={sessionForm.subject_id}
-                  onChange={(event) =>
-                    setSessionForm({
-                      ...sessionForm,
-                      subject_id: event.target.value,
-                    })
-                  }
-                  required
-                >
-                  <option value="">Selecione uma matéria</option>
-
-                  {activeSubjects.map((subject) => (
-                    <option key={subject.id} value={subject.id}>
-                      {subject.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label>
-                Duração (em minutos)
+                Minutos
                 <input
                   type="number"
                   min={1}
                   max={1440}
                   value={sessionForm.duration_minutes}
                   onChange={(event) =>
-                    setSessionForm({
-                      ...sessionForm,
-                      duration_minutes: Number(event.target.value),
-                    })
+                    setSessionForm({ ...sessionForm, duration_minutes: Number(event.target.value) })
                   }
                   required
                 />
               </label>
 
               <label>
-                Data do estudo
+                Data
                 <input
                   type="date"
                   value={sessionForm.study_date}
-                  onChange={(event) =>
-                    setSessionForm({
-                      ...sessionForm,
-                      study_date: event.target.value,
-                    })
-                  }
+                  onChange={(event) => setSessionForm({ ...sessionForm, study_date: event.target.value })}
                   required
                 />
               </label>
+            </div>
 
-              <label>
-                Anotações
-                <textarea
-                  rows={3}
-                  placeholder="O que você estudou nesta sessão?"
-                  value={sessionForm.notes}
-                  onChange={(event) =>
-                    setSessionForm({
-                      ...sessionForm,
-                      notes: event.target.value,
-                    })
-                  }
-                />
-              </label>
+            <label>
+              Anotações
+              <textarea
+                rows={3}
+                placeholder="O que você estudou? O que ficou pendente?"
+                value={sessionForm.notes}
+                onChange={(event) => setSessionForm({ ...sessionForm, notes: event.target.value })}
+              />
+            </label>
 
-              <div className="study-modal-actions">
-                <button
-                  type="button"
-                  className="study-cancel-button"
-                  onClick={() => setSessionModalOpen(false)}
-                >
-                  Cancelar
-                </button>
-
-                <button
-                  type="submit"
-                  className="study-primary-button"
-                  disabled={saving}
-                >
-                  {saving ? "Registrando..." : "Salvar sessão"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="study-modal-actions">
+              <button type="button" className="study-cancel-button" onClick={() => setSessionModalOpen(false)}>
+                Cancelar
+              </button>
+              <button type="submit" className="study-primary-button" disabled={saving}>
+                {saving ? "Registrando..." : "Salvar sessão"}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
-    </main>
+    </section>
   );
 }
 

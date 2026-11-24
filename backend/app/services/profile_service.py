@@ -43,3 +43,16 @@ def change_password(
     user.hashed_password = hash_password(new_password)
 
     return update_user(db, user)
+
+
+def update_preferences(
+    db: Session,
+    user: User,
+    preferences: dict,
+) -> User:
+    user.notifications = preferences["notifications"]
+    user.email_notifications = preferences["email_notifications"]
+    user.compact_mode = preferences["compact_mode"]
+    user.confirm_actions = preferences["confirm_actions"]
+
+    return update_user(db, user)

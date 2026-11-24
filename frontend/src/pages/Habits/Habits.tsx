@@ -1,16 +1,14 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import {
   Plus,
   Check,
   Flame,
-  Target,
-  Activity,
   Pencil,
   Trash2,
   X,
-  CalendarDays,
   LoaderCircle,
+  Activity,
 } from "lucide-react";
 
 import habitService from "../../services/habitService";
@@ -22,6 +20,10 @@ import type {
 
 import "./Habits.css";
 
+/* =========================================================
+   Constantes
+========================================================= */
+
 const categories = [
   "Saúde",
   "Estudos",
@@ -31,6 +33,13 @@ const categories = [
   "Outros",
 ];
 
+const suggestions: { title: string; category: string }[] = [
+  { title: "Beber 2 litros de água", category: "Saúde" },
+  { title: "Ler por 20 minutos", category: "Estudos" },
+  { title: "Planejar o dia", category: "Produtividade" },
+  { title: "Treinar", category: "Fitness" },
+];
+
 const emptySummary: HabitSummary = {
   total: 0,
   active: 0,
@@ -38,29 +47,61 @@ const emptySummary: HabitSummary = {
   total_completions: 0,
 };
 
-function getToday() {
-  return new Date().toLocaleDateString("en-CA");
+const emptyForm: HabitCreate = {
+  title: "",
+  description: "",
+  category: "Pessoal",
+};
+
+type StatusFilter = "all" | "pending" | "done";
+
+/* =========================================================
+   Datas
+========================================================= */
+
+function keyOf(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
+
+function addDays(key: string, amount: number) {
+  const date = new Date(`${key}T00:00:00`);
+  date.setDate(date.getDate() + amount);
+  return keyOf(date);
+}
+
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/* =========================================================
+   Página
+========================================================= */
 
 function Habits() {
   const [habits, setHabits] = useState<Habit[]>([]);
   const [summary, setSummary] = useState<HabitSummary>(emptySummary);
-  const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [completions, setCompletions] = useState<Map<string, Set<string>>>(new Map());
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
+  const [form, setForm] = useState<HabitCreate>(emptyForm);
 
-  const [form, setForm] = useState<HabitCreate>({
-    title: "",
-    description: "",
-    category: "Pessoal",
-  });
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
 
-  async function loadHabits() {
+  const todayKey = keyOf(new Date());
+
+  /* ---------- Dados ---------- */
+
+  const loadHabits = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError("");
 
       const [habitsData, summaryData] = await Promise.all([
@@ -68,46 +109,103 @@ function Habits() {
         habitService.getSummary(),
       ]);
 
+      const lists = await Promise.all(
+        habitsData.map((habit) => habitService.getCompletions(habit.id))
+      );
+
+      const map = new Map<string, Set<string>>();
+      habitsData.forEach((habit, index) => {
+        map.set(
+          habit.id,
+          new Set(lists[index].map((item) => item.completion_date.slice(0, 10)))
+        );
+      });
+
       setHabits(habitsData);
       setSummary(summaryData);
-
-      const completions = await Promise.all(
-        habitsData.map((habit) =>
-          habitService.getCompletions(habit.id)
-        )
-      );
-
-      setCompletedIds(
-        habitsData
-          .filter((_, index) =>
-            completions[index].some(
-              (item) => item.completion_date === getToday()
-            )
-          )
-          .map((habit) => habit.id)
-      );
+      setCompletions(map);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível carregar os hábitos."
+        err instanceof Error ? err.message : "Não foi possível carregar os hábitos."
       );
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     loadHabits();
-  }, []);
+  }, [loadHabits]);
 
-  function openCreateModal() {
-    setEditingHabit(null);
-    setForm({
-      title: "",
-      description: "",
-      category: "Pessoal",
+  /* ---------- Derivados ---------- */
+
+  const rows = useMemo(() => {
+    const days = Array.from({ length: 7 }, (_, i) => addDays(todayKey, i - 6));
+
+    return habits.map((habit) => {
+      const done = completions.get(habit.id) ?? new Set<string>();
+
+      let streak = 0;
+      let cursor = done.has(todayKey) ? todayKey : addDays(todayKey, -1);
+      while (done.has(cursor)) {
+        streak += 1;
+        cursor = addDays(cursor, -1);
+      }
+
+      const week = days.map((key) => ({ key, done: done.has(key), today: key === todayKey }));
+      const weekDone = week.filter((day) => day.done).length;
+
+      return {
+        habit,
+        doneToday: done.has(todayKey),
+        streak,
+        week,
+        weekDone,
+        rate: Math.round((weekDone / 7) * 100),
+      };
     });
+  }, [habits, completions, todayKey]);
+
+  const weekLabels = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const key = addDays(todayKey, i - 6);
+        return new Date(`${key}T00:00:00`)
+          .toLocaleDateString("pt-BR", { weekday: "short" })
+          .replace(".", "");
+      }),
+    [todayKey]
+  );
+
+  const doneTodayCount = rows.filter((row) => row.doneToday).length;
+  const pendingCount = rows.length - doneTodayCount;
+  const todayPercent = rows.length > 0 ? Math.round((doneTodayCount / rows.length) * 100) : 0;
+
+  const weekTotal = rows.reduce((sum, row) => sum + row.weekDone, 0);
+  const weekRate = rows.length > 0 ? Math.round((weekTotal / (rows.length * 7)) * 100) : 0;
+
+  const bestStreak = rows.reduce<(typeof rows)[number] | null>(
+    (best, row) => (row.streak > (best?.streak ?? 0) ? row : best),
+    null
+  );
+
+  const usedCategories = useMemo(
+    () => [...new Set(habits.map((habit) => habit.category))],
+    [habits]
+  );
+
+  const visibleRows = rows.filter((row) => {
+    if (statusFilter === "pending" && row.doneToday) return false;
+    if (statusFilter === "done" && !row.doneToday) return false;
+    if (categoryFilter !== "all" && row.habit.category !== categoryFilter) return false;
+    return true;
+  });
+
+  /* ---------- Ações ---------- */
+
+  function openCreateModal(preset?: { title: string; category: string }) {
+    setEditingHabit(null);
+    setForm({ ...emptyForm, ...(preset ?? {}) });
     setModalOpen(true);
   }
 
@@ -121,7 +219,18 @@ function Habits() {
     setModalOpen(true);
   }
 
-  async function handleSubmit(event: React.FormEvent) {
+  useEffect(() => {
+    if (!modalOpen) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setModalOpen(false);
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!form.title.trim()) return;
@@ -137,32 +246,32 @@ function Habits() {
       }
 
       setModalOpen(false);
-      await loadHabits();
+      await loadHabits(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível salvar o hábito."
-      );
+      setError(err instanceof Error ? err.message : "Não foi possível salvar o hábito.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleComplete(habit: Habit) {
+    if (completions.get(habit.id)?.has(todayKey)) return;
+
+    /* Atualiza na hora; se a API falhar, recarrega o estado real. */
+    setCompletions((previous) => {
+      const next = new Map(previous);
+      const set = new Set(previous.get(habit.id));
+      set.add(todayKey);
+      next.set(habit.id, set);
+      return next;
+    });
+
     try {
-      setError("");
-
-      if (completedIds.includes(habit.id)) return;
-
       await habitService.completeHabit(habit.id);
-      await loadHabits();
+      await loadHabits(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível concluir o hábito."
-      );
+      await loadHabits(true);
+      setError(err instanceof Error ? err.message : "Não foi possível concluir o hábito.");
     }
   }
 
@@ -172,160 +281,264 @@ function Habits() {
     try {
       setError("");
       await habitService.deleteHabit(habit.id);
-      await loadHabits();
+      await loadHabits(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível excluir o hábito."
-      );
+      setError(err instanceof Error ? err.message : "Não foi possível excluir o hábito.");
     }
   }
 
-  const completionRate =
-    summary.active > 0
-      ? Math.round((summary.completed_today / summary.active) * 100)
-      : 0;
+  /* =========================================================
+     Render
+  ========================================================= */
 
   return (
-    <main className="habits-page">
+    <section className="habits-page">
       <header className="habits-header">
         <div>
-          <span className="habits-eyebrow">VYKO · BEM-ESTAR</span>
           <h1>Hábitos</h1>
-          <p>Pequenas ações. Grandes transformações.</p>
+          <p>Pequenas ações, repetidas todos os dias.</p>
         </div>
 
-        <button className="habit-primary-button" onClick={openCreateModal}>
-          <Plus size={17} />
+        <button className="habit-primary-button" onClick={() => openCreateModal()}>
+          <Plus size={16} />
           Novo hábito
         </button>
       </header>
 
-      {error && <div className="habits-error">{error}</div>}
-
-      <section className="habits-overview">
-        <article className="habit-stat-card">
-          <div className="habit-stat-icon"><Target size={19} /></div>
-          <span>Hábitos ativos</span>
-          <strong>{summary.active}</strong>
-          <small>Em acompanhamento</small>
-        </article>
-
-        <article className="habit-stat-card">
-          <div className="habit-stat-icon"><Check size={19} /></div>
-          <span>Concluídos hoje</span>
-          <strong>{summary.completed_today}</strong>
-          <small>De {summary.active} hábitos ativos</small>
-        </article>
-
-        <article className="habit-stat-card">
-          <div className="habit-stat-icon"><Activity size={19} /></div>
-          <span>Consistência diária</span>
-          <strong>{completionRate}%</strong>
-          <small>Conclusões de hoje</small>
-        </article>
-
-        <article className="habit-stat-card">
-          <div className="habit-stat-icon"><Flame size={19} /></div>
-          <span>Total de conclusões</span>
-          <strong>{summary.total_completions}</strong>
-          <small>Registros acumulados</small>
-        </article>
-      </section>
-
-      <section className="habits-content">
-        <div className="habits-section-heading">
-          <div>
-            <h2>Sua rotina</h2>
-            <p>Acompanhe suas atividades de hoje.</p>
-          </div>
-          <span className="habits-date">
-            <CalendarDays size={15} />
-            {new Date().toLocaleDateString("pt-BR", {
-              day: "2-digit",
-              month: "long",
-            })}
-          </span>
+      {error && (
+        <div className="habits-error" role="alert">
+          <span>{error}</span>
+          <button onClick={() => setError("")} aria-label="Fechar aviso">
+            <X size={16} />
+          </button>
         </div>
+      )}
 
-        {loading ? (
-          <div className="habits-loading">
-            <LoaderCircle className="habit-spinner" size={24} />
-            Carregando hábitos...
+      {loading ? (
+        <div className="habits-loading">
+          <LoaderCircle className="habit-spinner" size={22} />
+          Carregando hábitos...
+        </div>
+      ) : habits.length === 0 ? (
+        <div className="habit-panel habits-empty">
+          <div className="habits-empty-icon">
+            <Activity size={24} />
           </div>
-        ) : habits.length === 0 ? (
-          <div className="habits-empty">
-            <div className="habits-empty-icon"><Activity size={27} /></div>
-            <h3>Comece construindo sua rotina</h3>
-            <p>Adicione seu primeiro hábito e acompanhe sua evolução diariamente.</p>
-            <button className="habit-primary-button" onClick={openCreateModal}>
-              <Plus size={16} />
-              Criar primeiro hábito
-            </button>
+          <h3>Comece com um hábito simples</h3>
+          <p>
+            Escolha um hábito pequeno e fácil de repetir. A página passa a mostrar sua
+            sequência e sua constância a cada dia concluído.
+          </p>
+
+          <div className="habit-suggestions">
+            {suggestions.map((item) => (
+              <button key={item.title} onClick={() => openCreateModal(item)}>
+                {item.title}
+              </button>
+            ))}
           </div>
-        ) : (
-          <div className="habits-list">
-            {habits.map((habit) => {
-              const completed = completedIds.includes(habit.id);
 
-              return (
-                <article className={`habit-card ${completed ? "is-completed" : ""}`} key={habit.id}>
-                  <button
-                    className={`habit-check ${completed ? "checked" : ""}`}
-                    onClick={() => handleComplete(habit)}
-                    disabled={completed}
-                    title={completed ? "Concluído hoje" : "Concluir hábito"}
-                  >
-                    {completed && <Check size={17} />}
-                  </button>
-
-                  <div className="habit-card-info">
-                    <div className="habit-card-title">
-                      <h3>{habit.title}</h3>
-                      {completed && <span className="habit-completed-label">Concluído</span>}
-                    </div>
-                    {habit.description && <p>{habit.description}</p>}
-                    <span className="habit-category">{habit.category}</span>
-                  </div>
-
-                  <div className="habit-card-actions">
-                    <button onClick={() => openEditModal(habit)} title="Editar">
-                      <Pencil size={16} />
-                    </button>
-                    <button onClick={() => handleDelete(habit)} title="Excluir">
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {modalOpen && (
-        <div className="habit-modal-overlay" onMouseDown={() => setModalOpen(false)}>
-          <div className="habit-modal" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="habit-modal-header">
-              <div>
-                <span className="habits-eyebrow">VYKO · ROTINA</span>
-                <h2>{editingHabit ? "Editar hábito" : "Novo hábito"}</h2>
+          <button className="habit-secondary-button" onClick={() => openCreateModal()}>
+            <Plus size={16} />
+            Criar do zero
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* ---------- Indicadores ---------- */}
+          <section className="habit-panel habits-stats" aria-label="Resumo">
+            <div className="habit-stat">
+              <span>Hoje</span>
+              <strong>
+                {doneTodayCount} <em>de {rows.length}</em>
+              </strong>
+              <small>
+                {pendingCount === 0 ? "Tudo concluído" : `${plural(pendingCount, "pendente", "pendentes")}`}
+              </small>
+              <div className="habit-meter" aria-hidden="true">
+                <i style={{ width: `${todayPercent}%` }} />
               </div>
-              <button onClick={() => setModalOpen(false)}><X size={19} /></button>
+            </div>
+
+            <div className="habit-stat">
+              <span>Últimos 7 dias</span>
+              <strong>{weekRate}%</strong>
+              <small>Constância semanal de todos os hábitos</small>
+            </div>
+
+            <div className="habit-stat">
+              <span>Maior sequência</span>
+              <strong className="habit-streak-value">
+                <Flame size={20} />
+                {plural(bestStreak?.streak ?? 0, "dia", "dias")}
+              </strong>
+              <small>{bestStreak ? bestStreak.habit.title : "Conclua um hábito hoje para começar"}</small>
+            </div>
+
+            <div className="habit-stat">
+              <span>Total de conclusões</span>
+              <strong>{summary.total_completions}</strong>
+              <small>Desde o primeiro registro</small>
+            </div>
+          </section>
+
+          {/* ---------- Rotina ---------- */}
+          <section className="habit-panel habits-content">
+            <div className="habit-panel-head">
+              <div>
+                <h2>Rotina</h2>
+                <p>
+                  {new Date().toLocaleDateString("pt-BR", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })}
+                </p>
+              </div>
+
+              <div className="habit-filters">
+                <div className="habit-segmented" role="group" aria-label="Filtrar por status">
+                  {(
+                    [
+                      { value: "all", label: "Todos" },
+                      { value: "pending", label: "Pendentes" },
+                      { value: "done", label: "Concluídos" },
+                    ] as { value: StatusFilter; label: string }[]
+                  ).map((option) => (
+                    <button
+                      key={option.value}
+                      className={statusFilter === option.value ? "active" : ""}
+                      aria-pressed={statusFilter === option.value}
+                      onClick={() => setStatusFilter(option.value)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+
+                {usedCategories.length > 1 && (
+                  <select
+                    aria-label="Filtrar por categoria"
+                    value={categoryFilter}
+                    onChange={(event) => setCategoryFilter(event.target.value)}
+                  >
+                    <option value="all">Todas as categorias</option>
+                    {usedCategories.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+
+            <div className="habit-list-head" aria-hidden="true">
+              <span />
+              <span>Hábito</span>
+              <div className="habit-week">
+                {weekLabels.map((label, index) => (
+                  <span key={`${label}-${index}`} className={index === 6 ? "today" : ""}>
+                    {label}
+                  </span>
+                ))}
+              </div>
+              <span>Sequência</span>
+              <span>7 dias</span>
+              <span />
+            </div>
+
+            {visibleRows.length === 0 ? (
+              <div className="habits-filter-empty">Nenhum hábito neste filtro.</div>
+            ) : (
+              <ul className="habits-list">
+                {visibleRows.map(({ habit, doneToday, streak, week, rate }) => (
+                  <li className={`habit-row ${doneToday ? "is-completed" : ""}`} key={habit.id}>
+                    <button
+                      className={`habit-check ${doneToday ? "checked" : ""}`}
+                      onClick={() => handleComplete(habit)}
+                      disabled={doneToday}
+                      aria-label={doneToday ? `${habit.title}: concluído hoje` : `Concluir ${habit.title}`}
+                      title={doneToday ? "Concluído hoje" : "Marcar como concluído hoje"}
+                    >
+                      {doneToday && <Check size={16} />}
+                    </button>
+
+                    <div className="habit-info">
+                      <h3>{habit.title}</h3>
+                      <span className="habit-category">{habit.category}</span>
+                      {habit.description && <p>{habit.description}</p>}
+                    </div>
+
+                    <div className="habit-week" role="img" aria-label={`${week.filter((d) => d.done).length} de 7 dias`}>
+                      {week.map((day) => (
+                        <span
+                          key={day.key}
+                          className={`habit-dot-cell ${day.done ? "on" : ""} ${day.today ? "today" : ""}`}
+                          title={`${new Date(`${day.key}T00:00:00`).toLocaleDateString("pt-BR", {
+                            weekday: "long",
+                            day: "numeric",
+                            month: "short",
+                          })}: ${day.done ? "feito" : "não feito"}`}
+                        >
+                          <i />
+                        </span>
+                      ))}
+                    </div>
+
+                    <span className={`habit-streak ${streak > 0 ? "active" : ""}`}>
+                      <Flame size={15} />
+                      {streak > 0 ? plural(streak, "dia", "dias") : "—"}
+                    </span>
+
+                    <span className="habit-rate">{rate}%</span>
+
+                    <div className="habit-actions">
+                      <button onClick={() => openEditModal(habit)} aria-label={`Editar ${habit.title}`} title="Editar">
+                        <Pencil size={15} />
+                      </button>
+                      <button onClick={() => handleDelete(habit)} aria-label={`Excluir ${habit.title}`} title="Excluir">
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      {/* ---------- Modal ---------- */}
+      {modalOpen && (
+        <div
+          className="habit-modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setModalOpen(false);
+          }}
+        >
+          <div
+            className="habit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingHabit ? "Editar hábito" : "Novo hábito"}
+          >
+            <div className="habit-modal-header">
+              <h2>{editingHabit ? "Editar hábito" : "Novo hábito"}</h2>
+              <button type="button" onClick={() => setModalOpen(false)} aria-label="Fechar">
+                <X size={18} />
+              </button>
             </div>
 
             <form onSubmit={handleSubmit}>
               <label>
-                Nome do hábito
+                Nome
                 <input
                   autoFocus
                   maxLength={150}
                   placeholder="Ex.: Ler por 30 minutos"
                   value={form.title}
-                  onChange={(event) =>
-                    setForm({ ...form, title: event.target.value })
-                  }
+                  onChange={(event) => setForm({ ...form, title: event.target.value })}
                   required
                 />
               </label>
@@ -333,42 +546,35 @@ function Habits() {
               <label>
                 Descrição
                 <textarea
-                  placeholder="Descreva seu objetivo..."
+                  placeholder="Quando e como você pretende fazer isso?"
                   value={form.description || ""}
-                  onChange={(event) =>
-                    setForm({ ...form, description: event.target.value })
-                  }
+                  onChange={(event) => setForm({ ...form, description: event.target.value })}
                   rows={3}
                 />
               </label>
 
-              <label>
-                Categoria
-                <select
-                  value={form.category}
-                  onChange={(event) =>
-                    setForm({ ...form, category: event.target.value })
-                  }
-                >
+              <div className="habit-field">
+                <span>Categoria</span>
+                <div className="habit-chips" role="group" aria-label="Categoria">
                   {categories.map((category) => (
-                    <option key={category} value={category}>{category}</option>
+                    <button
+                      type="button"
+                      key={category}
+                      className={form.category === category ? "selected" : ""}
+                      aria-pressed={form.category === category}
+                      onClick={() => setForm({ ...form, category })}
+                    >
+                      {category}
+                    </button>
                   ))}
-                </select>
-              </label>
+                </div>
+              </div>
 
               <div className="habit-modal-actions">
-                <button
-                  type="button"
-                  className="habit-secondary-button"
-                  onClick={() => setModalOpen(false)}
-                >
+                <button type="button" className="habit-secondary-button" onClick={() => setModalOpen(false)}>
                   Cancelar
                 </button>
-                <button
-                  type="submit"
-                  className="habit-primary-button"
-                  disabled={saving}
-                >
+                <button type="submit" className="habit-primary-button" disabled={saving}>
                   {saving ? "Salvando..." : editingHabit ? "Salvar alterações" : "Criar hábito"}
                 </button>
               </div>
@@ -376,7 +582,7 @@ function Habits() {
           </div>
         </div>
       )}
-    </main>
+    </section>
   );
 }
 

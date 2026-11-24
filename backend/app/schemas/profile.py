@@ -46,3 +46,19 @@ class ProfileUpdate(BaseModel):
 class PasswordUpdate(BaseModel):
     current_password: str = Field(min_length=1)
     new_password: str = Field(min_length=8, max_length=128)
+
+
+class PreferencesUpdate(BaseModel):
+    notifications: bool
+    email_notifications: bool
+    compact_mode: bool
+    confirm_actions: bool
+
+
+class PreferencesResponse(BaseModel):
+    notifications: bool
+    email_notifications: bool
+    compact_mode: bool
+    confirm_actions: bool
+
+    model_config = ConfigDict(from_attributes=True)

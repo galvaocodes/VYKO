@@ -9,10 +9,13 @@ from app.schemas.profile import (
     ProfileResponse,
     ProfileUpdate,
     PasswordUpdate,
+    PreferencesUpdate,
+    PreferencesResponse,
 )
 from app.services.profile_service import (
     update_profile,
     change_password,
+    update_preferences,
 )
 
 
@@ -74,3 +77,25 @@ def edit_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(error),
         )
+
+
+@router.get("/preferences", response_model=PreferencesResponse)
+def get_preferences(
+    current_user: User = Depends(get_current_user),
+):
+    return current_user
+
+
+@router.patch("/preferences", response_model=PreferencesResponse)
+def edit_preferences(
+    data: PreferencesUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    user = update_preferences(
+        db=db,
+        user=current_user,
+        preferences=data.model_dump(),
+    )
+
+    return user

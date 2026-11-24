@@ -1,204 +1,406 @@
-
-import { useState } from "react";
 import {
-  UserRound,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+} from "react";
+import {
   Bell,
-  Palette,
+  Monitor,
   ShieldCheck,
   Save,
-  Monitor,
+  RotateCcw,
+  RefreshCw,
+  Check,
+  Info,
 } from "lucide-react";
+import { api } from "../../services/api";
 import "./Settings.css";
 
-export default function Settings() {
-  const [preferences, setPreferences] = useState({
-    notifications: true,
-    emailNotifications: false,
-    compactMode: false,
-    confirmActions: true,
-  });
+interface Preferences {
+  notifications: boolean;
+  email_notifications: boolean;
+  compact_mode: boolean;
+  confirm_actions: boolean;
+}
 
-  function togglePreference(key: keyof typeof preferences) {
-    setPreferences((current) => ({
-      ...current,
-      [key]: !current[key],
-    }));
+const defaultPreferences: Preferences = {
+  notifications: true,
+  email_notifications: false,
+  compact_mode: false,
+  confirm_actions: true,
+};
+
+type SectionId = "notifications" | "appearance" | "privacy";
+
+interface PreferenceItem {
+  key: keyof Preferences;
+  title: string;
+  description: string;
+}
+
+interface Section {
+  id: SectionId;
+  navLabel: string;
+  title: string;
+  description: string;
+  icon: ComponentType<{ size?: number }>;
+  items: PreferenceItem[];
+}
+
+const sections: Section[] = [
+  {
+    id: "notifications",
+    navLabel: "Notificações",
+    title: "Notificações",
+    description: "Escolha como você quer ser avisado sobre atividades e metas.",
+    icon: Bell,
+    items: [
+      {
+        key: "notifications",
+        title: "Notificações no aplicativo",
+        description: "Receba avisos sobre suas atividades e metas dentro do VYKO.",
+      },
+      {
+        key: "email_notifications",
+        title: "Notificações por e-mail",
+        description: "Receba atualizações importantes na sua caixa de entrada.",
+      },
+    ],
+  },
+  {
+    id: "appearance",
+    navLabel: "Aparência",
+    title: "Aparência e experiência",
+    description: "Ajuste a forma como você utiliza o VYKO.",
+    icon: Monitor,
+    items: [
+      {
+        key: "compact_mode",
+        title: "Modo compacto",
+        description: "Usa espaçamentos menores para mostrar mais conteúdo na tela.",
+      },
+      {
+        key: "confirm_actions",
+        title: "Confirmar ações importantes",
+        description: "Pede confirmação antes de ações que não podem ser desfeitas.",
+      },
+    ],
+  },
+  {
+    id: "privacy",
+    navLabel: "Privacidade",
+    title: "Privacidade e segurança",
+    description: "Informações sobre a proteção da sua conta.",
+    icon: ShieldCheck,
+    items: [],
+  },
+];
+
+const preferenceKeys = Object.keys(defaultPreferences) as (keyof Preferences)[];
+
+interface SwitchProps {
+  checked: boolean;
+  disabled: boolean;
+  labelId: string;
+  onChange: () => void;
+}
+
+function Switch({ checked, disabled, labelId, onChange }: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-labelledby={labelId}
+      className={`settings-switch ${checked ? "on" : ""}`}
+      onClick={onChange}
+      disabled={disabled}
+    >
+      <span className="settings-switch-thumb" />
+    </button>
+  );
+}
+
+export default function Settings() {
+  const [saved, setSaved] = useState<Preferences | null>(null);
+  const [preferences, setPreferences] =
+    useState<Preferences>(defaultPreferences);
+  const [activeSection, setActiveSection] =
+    useState<SectionId>("notifications");
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+
+  const loadPreferences = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const data = await api.get<Preferences>("/profile/preferences");
+      setSaved(data);
+      setPreferences(data);
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível carregar suas preferências."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPreferences();
+  }, [loadPreferences]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const changedKeys = useMemo(() => {
+    if (!saved) return [];
+    return preferenceKeys.filter((key) => preferences[key] !== saved[key]);
+  }, [preferences, saved]);
+
+  const isDirty = changedKeys.length > 0;
+
+  useEffect(() => {
+    if (!isDirty) return;
+
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [isDirty]);
+
+  function togglePreference(key: keyof Preferences) {
+    setPreferences((current) => ({ ...current, [key]: !current[key] }));
+    setSaveError("");
   }
 
-  const sections = [
-    {
-      title: "Conta",
-      description: "Gerencie suas informações pessoais e de acesso.",
-      icon: UserRound,
-      items: ["Perfil", "Segurança e senha"],
-    },
-    {
-      title: "Notificações",
-      description: "Escolha como deseja receber atualizações.",
-      icon: Bell,
-      items: [],
-    },
-    {
-      title: "Aparência",
-      description: "Personalize a experiência visual do VYKO.",
-      icon: Palette,
-      items: [],
-    },
-    {
-      title: "Privacidade",
-      description: "Controle sua experiência e suas preferências.",
-      icon: ShieldCheck,
-      items: [],
-    },
-  ];
+  function discardChanges() {
+    if (!saved) return;
+    setPreferences(saved);
+    setSaveError("");
+  }
+
+  async function savePreferences() {
+    if (!isDirty) return;
+
+    setSaving(true);
+    setSaveError("");
+
+    try {
+      const result = await api.patch<Preferences>(
+        "/profile/preferences",
+        preferences
+      );
+
+      setSaved(result);
+      setPreferences(result);
+      setToast({ id: Date.now(), text: "Preferências salvas com sucesso." });
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar as preferências."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const currentSection = sections.find((section) => section.id === activeSection)!;
+  const CurrentIcon = currentSection.icon;
+
+  function sectionHasChanges(section: Section) {
+    return section.items.some((item) => changedKeys.includes(item.key));
+  }
 
   return (
     <main className="settings-page">
       <header className="settings-header">
-        <div>
-          <span className="settings-eyebrow">PERSONALIZAÇÃO</span>
-          <h1>Configurações</h1>
-          <p>Gerencie suas preferências e personalize sua experiência.</p>
-        </div>
+        <h1>Configurações</h1>
+        <p>Gerencie suas preferências e personalize sua experiência.</p>
       </header>
 
-      <div className="settings-layout">
-        <aside className="settings-navigation">
-          {sections.map((section) => {
-            const Icon = section.icon;
+      {loading ? (
+        <div className="settings-layout" aria-busy="true">
+          <div className="settings-navigation">
+            <div className="settings-skeleton settings-skeleton-nav" />
+            <div className="settings-skeleton settings-skeleton-nav" />
+            <div className="settings-skeleton settings-skeleton-nav" />
+          </div>
+          <div className="settings-panel">
+            <div className="settings-skeleton settings-skeleton-title" />
+            <div className="settings-skeleton settings-skeleton-row" />
+            <div className="settings-skeleton settings-skeleton-row" />
+          </div>
+          <span className="settings-sr-only">Carregando preferências...</span>
+        </div>
+      ) : loadError || !saved ? (
+        <div className="settings-load-error" role="alert">
+          <div className="settings-load-error-icon">
+            <Info size={22} />
+          </div>
+          <h2>Não foi possível carregar suas preferências</h2>
+          <p>{loadError || "Verifique sua conexão e tente novamente."}</p>
+          <button
+            type="button"
+            className="settings-button primary"
+            onClick={loadPreferences}
+          >
+            <RefreshCw size={16} />
+            Tentar novamente
+          </button>
+        </div>
+      ) : (
+        <div className="settings-layout">
+          <nav className="settings-navigation" aria-label="Seções de configurações">
+            {sections.map((section) => {
+              const Icon = section.icon;
+              const isActive = section.id === activeSection;
 
-            return (
-              <div className="settings-nav-item" key={section.title}>
-                <Icon size={18} />
-                <span>{section.title}</span>
-              </div>
-            );
-          })}
-        </aside>
-
-        <div className="settings-content">
-          <section className="settings-section">
-            <div className="settings-section-heading">
-              <div className="settings-section-icon">
-                <Bell size={19} />
-              </div>
-              <div>
-                <h2>Notificações</h2>
-                <p>Controle os avisos e atualizações do sistema.</p>
-              </div>
-            </div>
-
-            <div className="settings-options">
-              <div className="settings-option">
-                <div>
-                  <strong>Notificações no aplicativo</strong>
-                  <p>Receba avisos sobre suas atividades e metas.</p>
-                </div>
+              return (
                 <button
-                  className={`settings-switch ${preferences.notifications ? "active" : ""}`}
-                  onClick={() => togglePreference("notifications")}
-                  aria-label="Alternar notificações no aplicativo"
-                  aria-pressed={preferences.notifications}
+                  type="button"
+                  key={section.id}
+                  className={`settings-nav-item ${isActive ? "active" : ""}`}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setActiveSection(section.id)}
                 >
-                  <span />
+                  <Icon size={17} />
+                  <span>{section.navLabel}</span>
+                  {sectionHasChanges(section) && (
+                    <span
+                      className="settings-nav-dot"
+                      title="Alterações não salvas"
+                    />
+                  )}
                 </button>
-              </div>
+              );
+            })}
+          </nav>
 
-              <div className="settings-option">
-                <div>
-                  <strong>Notificações por e-mail</strong>
-                  <p>Receba atualizações importantes por e-mail.</p>
+          <div className="settings-content">
+            <section className="settings-panel" aria-labelledby="settings-section-title">
+              <div className="settings-panel-heading">
+                <div className="settings-panel-icon">
+                  <CurrentIcon size={19} />
                 </div>
-                <button
-                  className={`settings-switch ${preferences.emailNotifications ? "active" : ""}`}
-                  onClick={() => togglePreference("emailNotifications")}
-                  aria-label="Alternar notificações por e-mail"
-                  aria-pressed={preferences.emailNotifications}
-                >
-                  <span />
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <section className="settings-section">
-            <div className="settings-section-heading">
-              <div className="settings-section-icon">
-                <Monitor size={19} />
-              </div>
-              <div>
-                <h2>Aparência e experiência</h2>
-                <p>Ajuste a forma como você utiliza o VYKO.</p>
-              </div>
-            </div>
-
-            <div className="settings-options">
-              <div className="settings-option">
                 <div>
-                  <strong>Modo compacto</strong>
-                  <p>Utilize espaçamentos menores na interface.</p>
+                  <h2 id="settings-section-title">{currentSection.title}</h2>
+                  <p>{currentSection.description}</p>
                 </div>
-                <button
-                  className={`settings-switch ${preferences.compactMode ? "active" : ""}`}
-                  onClick={() => togglePreference("compactMode")}
-                  aria-label="Alternar modo compacto"
-                  aria-pressed={preferences.compactMode}
-                >
-                  <span />
-                </button>
               </div>
 
-              <div className="settings-option">
-                <div>
-                  <strong>Confirmar ações importantes</strong>
-                  <p>Solicite confirmação antes de ações importantes.</p>
+              {currentSection.id === "privacy" ? (
+                <div className="settings-security">
+                  <div className="settings-security-status">
+                    <span className="settings-security-icon">
+                      <ShieldCheck size={20} />
+                    </span>
+                    <div>
+                      <strong>Sua conta está protegida</strong>
+                      <p>O VYKO utiliza autenticação para proteger seus dados.</p>
+                    </div>
+                  </div>
+                  <p className="settings-security-hint">
+                    Para alterar sua senha ou atualizar seus dados, acesse Meu
+                    perfil.
+                  </p>
                 </div>
-                <button
-                  className={`settings-switch ${preferences.confirmActions ? "active" : ""}`}
-                  onClick={() => togglePreference("confirmActions")}
-                  aria-label="Alternar confirmação de ações"
-                  aria-pressed={preferences.confirmActions}
-                >
-                  <span />
-                </button>
-              </div>
-            </div>
-          </section>
+              ) : (
+                <ul className="settings-options">
+                  {currentSection.items.map((item) => {
+                    const labelId = `pref-${item.key}-label`;
+                    const descId = `pref-${item.key}-desc`;
 
-          <section className="settings-section account-settings">
-            <div className="settings-section-heading">
-              <div className="settings-section-icon">
-                <ShieldCheck size={19} />
-              </div>
-              <div>
-                <h2>Privacidade e segurança</h2>
-                <p>Informações sobre a proteção da sua conta.</p>
-              </div>
-            </div>
+                    return (
+                      <li className="settings-option" key={item.key}>
+                        <div className="settings-option-text">
+                          <strong id={labelId}>{item.title}</strong>
+                          <p id={descId}>{item.description}</p>
+                        </div>
+                        <Switch
+                          checked={preferences[item.key]}
+                          disabled={saving}
+                          labelId={labelId}
+                          onChange={() => togglePreference(item.key)}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
 
-            <div className="settings-security-info">
-              <ShieldCheck size={20} />
-              <div>
-                <strong>Sua conta está protegida</strong>
-                <p>O VYKO utiliza autenticação para proteger seus dados.</p>
+            {saveError && (
+              <div className="settings-alert" role="alert">
+                <Info size={16} />
+                <span>{saveError}</span>
               </div>
-            </div>
-          </section>
+            )}
 
-          <div className="settings-footer">
-            <span>As preferências desta tela são temporárias nesta versão.</span>
-            <button
-              className="settings-save-button"
-              onClick={() =>
-                alert("As configurações serão salvas permanentemente em uma próxima etapa.")
-              }
+            <div
+              className={`settings-savebar ${isDirty ? "visible" : ""}`}
+              aria-live="polite"
             >
-              <Save size={16} />
-              Salvar preferências
-            </button>
+              <span className="settings-savebar-text">
+                {isDirty
+                  ? `${changedKeys.length} ${
+                      changedKeys.length === 1
+                        ? "alteração não salva"
+                        : "alterações não salvas"
+                    }`
+                  : "Suas preferências são vinculadas à sua conta."}
+              </span>
+
+              {isDirty && (
+                <div className="settings-savebar-actions">
+                  <button
+                    type="button"
+                    className="settings-button ghost"
+                    onClick={discardChanges}
+                    disabled={saving}
+                  >
+                    <RotateCcw size={15} />
+                    Descartar
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-button primary"
+                    onClick={savePreferences}
+                    disabled={saving}
+                  >
+                    <Save size={16} />
+                    {saving ? "Salvando..." : "Salvar preferências"}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {toast && (
+        <div className="settings-toast" role="status" key={toast.id}>
+          <span className="settings-toast-icon">
+            <Check size={14} />
+          </span>
+          {toast.text}
+        </div>
+      )}
     </main>
   );
 }
