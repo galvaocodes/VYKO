@@ -489,8 +489,6 @@
     overflow-x: hidden;
   }
 
-  /* Estrutura principal */
-
   .vyko-shell {
     display: block;
     min-height: 100dvh;
@@ -501,7 +499,6 @@
     min-width: 0;
     min-height: 100dvh;
   }
-
 
   /* Navegação inferior */
 
@@ -580,7 +577,6 @@
     padding-left: 2px;
   }
 
-
   /* Barra superior */
 
   .vyko-topbar {
@@ -627,7 +623,6 @@
     display: none;
   }
 
-
   /* Área de conteúdo */
 
   .vyko-main {
@@ -639,7 +634,6 @@
   .dashboard {
     gap: 17px;
   }
-
 
   /* Cabeçalhos */
 
@@ -676,7 +670,6 @@
     padding: 9px 10px;
     font-size: 12px;
   }
-
 
   /* Grade e cards */
 
@@ -735,7 +728,6 @@
     padding-top: 10px;
   }
 
-
   /* Ferramentas e controles */
 
   .head-tools {
@@ -758,7 +750,6 @@
     font-size: 10px;
   }
 
-
   /* Gráficos */
 
   .bars {
@@ -774,13 +765,11 @@
     font-size: 9px;
   }
 
-
   /* Atividade */
 
   .activity li {
     padding: 10px 5px;
   }
-
 
   /* Formulários */
 
@@ -794,7 +783,6 @@
   button {
     touch-action: manipulation;
   }
-
 
   /* Menus flutuantes */
 
@@ -851,8 +839,15 @@
   }
 }
 
-/* VYKO — modal de personalização no celular */
-@media (max-width: 650px) {
+
+/* =========================================================
+   12. MODAL DE PERSONALIZAÇÃO — RESPONSIVO
+   Esconde a prévia duplicada e organiza os campos
+   em uma coluna em telas menores.
+========================================================= */
+
+@media (max-width: 900px) {
+
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -860,142 +855,24 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 10px;
-    overflow: hidden;
+    padding: 12px !important;
+    overflow-y: auto !important;
   }
 
   .modal.studio {
-    width: 100%;
-    max-width: 480px;
-    max-height: calc(100dvh - 20px);
-    min-height: 0;
-    border-radius: 16px;
-    overflow: hidden;
-  }
-
-  .modal-head {
-    flex: 0 0 auto;
-    padding: 17px 16px 14px;
-    gap: 10px;
-  }
-
-  .modal-head h2 {
-    font-size: 18px;
-  }
-
-  .modal-head p {
-    max-width: 290px;
-    font-size: 12px;
-    line-height: 1.45;
-  }
-
-  .modal-head .icon-btn {
-    flex: 0 0 36px;
-    width: 36px;
-    height: 36px;
-  }
-
-  .studio-body {
     display: flex;
     flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    padding: 16px;
-    gap: 16px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  /* A prévia é redundante no celular */
-  .studio-preview {
-    display: none;
-  }
-
-  .studio-controls {
-    width: 100%;
-    min-width: 0;
-    gap: 17px;
-  }
-
-  .field {
-    width: 100%;
-    min-width: 0;
-    gap: 7px;
-  }
-
-  .field-label {
-    font-size: 12px;
-  }
-
-  .photo-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .photo-row .avatar {
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
-  }
-
-  .photo-row .btn {
-    min-height: 36px;
-    height: auto;
-    padding: 8px 10px;
-    font-size: 12px;
-  }
-
-  .studio-controls .input {
-    width: 100%;
-    min-width: 0;
-    height: 42px;
-    font-size: 14px;
-  }
-
-  .swatches {
-    gap: 10px;
-  }
-
-  .swatch {
-    width: 30px;
-    height: 30px;
-  }
-
-  .modal-foot {
-    flex: 0 0 auto;
-    padding: 12px 16px;
-    gap: 10px;
-  }
-
-  .modal-foot .btn {
-    min-height: 38px;
-    height: auto;
-    padding: 9px 12px;
-    font-size: 12px;
-  }
-}
-
-/* VYKO — correção do estúdio de perfil no mobile */
-@media (max-width: 650px) {
-  .modal-backdrop {
-    padding: 10px;
-    align-items: center;
-    overflow-y: auto;
-  }
-
-  .modal.studio {
-    width: 100%;
-    max-width: 480px;
-    max-height: 90dvh;
-    min-height: 0;
-    border-radius: 20px;
+    width: 100% !important;
+    max-width: 480px !important;
+    max-height: 90dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    border-radius: 18px;
   }
 
   .modal.studio .modal-head {
-    flex-shrink: 0;
-    padding: 20px;
+    flex: 0 0 auto;
+    padding: 18px;
     gap: 12px;
   }
 
@@ -1004,62 +881,89 @@
   }
 
   .modal.studio .modal-head p {
+    max-width: 290px;
     font-size: 13px;
     line-height: 1.5;
   }
 
-  .modal.studio .studio-body {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    gap: 22px;
-    padding: 20px;
-    overflow-y: auto;
-  }
+  /* Remove a pré-visualização que duplica a foto e os textos */
 
   .modal.studio .studio-preview {
-    display: none;
+    display: none !important;
+  }
+
+  /* Formulário em coluna única */
+
+  .modal.studio .studio-body {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    gap: 20px;
+    padding: 18px;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
   }
 
   .modal.studio .studio-controls {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    min-width: 0;
-    gap: 20px;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 20px !important;
   }
 
   .modal.studio .field {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    min-width: 0;
-    gap: 8px;
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 8px !important;
   }
 
   .modal.studio .field-label {
-    display: block;
-    position: static;
+    position: static !important;
+    display: block !important;
+    width: 100%;
     font-size: 13px;
     line-height: 1.4;
   }
 
   .modal.studio .input {
-    display: block;
-    width: 100%;
-    height: 44px;
-    min-height: 44px;
-    box-sizing: border-box;
-    font-size: 16px;
-    line-height: normal;
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    font-size: 16px !important;
+    line-height: normal !important;
   }
 
   .modal.studio .photo-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .modal.studio .photo-row .avatar {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .modal.studio .photo-row .btn {
+    min-height: 38px;
+    height: auto;
+    padding: 8px 10px;
+    font-size: 12px;
   }
 
   .modal.studio .swatches {
@@ -1068,13 +972,21 @@
     gap: 12px;
   }
 
+  .modal.studio .swatch {
+    width: 32px;
+    height: 32px;
+  }
+
   .modal.studio .modal-foot {
-    flex-shrink: 0;
-    padding: 14px 20px;
+    flex: 0 0 auto;
+    padding: 14px 18px;
     gap: 10px;
   }
 
   .modal.studio .modal-foot .btn {
-    min-height: 42px;
+    min-height: 40px;
+    height: auto;
+    padding: 9px 12px;
+    font-size: 13px;
   }
 }
