@@ -1,0 +1,179 @@
+/* =========================================================
+   VYKO — Goals.polish.css
+   Importe DEPOIS do Goals.css:
+   import "./Goals.css";
+   import "./Goals.polish.css";
+========================================================= */
+
+/* O App já tem padding e largura máxima: sem isso o conteúdo
+   ficava com margem dupla e desalinhado do Dashboard. */
+.goals-page {
+  max-width: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.goals-header,
+.goals-dashboard { margin-bottom: 0; }
+
+/* ---------- Escala de texto legível (antes: 10–12px) ---------- */
+
+.goals-header h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+.goals-header p { font-size: 14px; }
+
+.goals-panel h2 { font-size: 16px; letter-spacing: -.015em; }
+.goals-panel-text p,
+.goals-panel-empty { font-size: 13.5px; }
+.goals-mini-stats li { font-size: 13px; }
+.goals-mini-stats strong { font-size: 15px; }
+.goals-upcoming strong { font-size: 13.5px; }
+.goals-upcoming span { font-size: 12px; }
+.goal-chip { padding: 4px 9px; font-size: 11.5px; }
+
+.goals-search input,
+.goals-toolbar select { min-height: 42px; font-size: 13.5px; }
+
+.goals-filters button { padding: 8px 13px; font-size: 13px; }
+.goals-filters button span { font-size: 11.5px; }
+.goals-filters button.active {
+  border-color: rgba(var(--bronze-rgb, 185, 141, 91), .35);
+  background: rgba(var(--bronze-rgb, 185, 141, 91), .14);
+}
+
+.goal-category { font-size: 12.5px; }
+.goal-card h3 { font-size: 16.5px; letter-spacing: -.015em; }
+.goal-description { min-height: 40px; font-size: 13px; line-height: 1.55; }
+.goal-status-label { font-size: 12px; }
+.goal-progress-heading strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.goal-quick-actions button { padding: 7px 11px; font-size: 12px; }
+.goal-card-footer { font-size: 12px; }
+
+.goals-empty h3 { font-size: 17px; }
+.goals-empty p { font-size: 13.5px; }
+.goals-empty-cta,
+.goals-suggestions button { font-size: 12.5px; }
+
+.goal-modal form label,
+.goal-suggest > span { font-size: 13px; }
+.goal-modal form input,
+.goal-modal form textarea,
+.goal-modal form select { font-size: 14px; }
+.goal-tip,
+.goal-confirm-text { font-size: 12.5px; }
+.goal-cancel-button { font-size: 13px; }
+.goals-error { font-size: 13px; }
+.goals-toast { font-size: 13.5px; }
+
+/* ---------- Alvos de clique maiores ---------- */
+
+.goal-card-actions button { width: 34px; height: 34px; }
+.goal-archive { width: 30px; height: 30px; }
+.goals-suggestions button { padding: 8px 13px; }
+
+.goals-create-button {
+  min-height: 40px;
+  font-size: 13.5px;
+  border-radius: var(--r-sm, 9px);
+  background: linear-gradient(180deg, var(--bronze-hi, var(--accent)), var(--bronze, var(--accent)));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 20px -10px rgba(var(--bronze-rgb, 185,141,91), .7);
+}
+.goals-danger-button { background: var(--goals-danger); box-shadow: none; }
+
+/* ---------- Painéis e cards no mesmo acabamento do Dashboard ---------- */
+
+.goals-panel,
+.goals-content {
+  border-radius: var(--r-lg, 16px);
+  background:
+    linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,0) 45%),
+    var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 18px 40px -26px rgba(0,0,0,.7);
+}
+
+.goals-ring-fill { stroke: var(--bronze-hi, var(--accent)); }
+
+.goal-card {
+  border-radius: var(--r-md, 12px);
+  transition: border-color .2s ease, transform .2s ease, background .2s ease;
+}
+.goal-card:hover { background: rgba(255,255,255,.025); }
+
+.goal-progress-track { height: 6px; }
+.goal-progress-fill {
+  background: linear-gradient(90deg, var(--bronze-lo, var(--accent)), var(--bronze-hi, var(--accent)));
+}
+.goal-card.status-completed .goal-progress-fill { background: var(--goals-success); }
+
+/* Meta atrasada: o card inteiro avisa */
+.goal-card.is-overdue { border-left-color: var(--goals-danger); }
+.goal-card.is-overdue .goal-progress-fill { background: var(--goals-danger); }
+
+/* ---------- Slider de progresso ---------- */
+
+.goal-progress-control input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: transparent;
+}
+.goal-progress-control input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9px;
+  background: var(--border);
+}
+.goal-progress-control input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 3px solid var(--bg-main);
+  border-radius: 50%;
+  background: var(--bronze-hi, var(--accent));
+  box-shadow: 0 0 0 1px var(--border), 0 2px 6px rgba(0,0,0,.5);
+  transition: transform .15s ease;
+}
+.goal-progress-control input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.2); }
+.goal-progress-control input[type="range"]::-moz-range-track { height: 4px; border-radius: 9px; background: var(--border); }
+.goal-progress-control input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border: 3px solid var(--bg-main); border-radius: 50%; background: var(--bronze-hi, var(--accent));
+}
+
+/* ---------- Atalhos de data no formulário ---------- */
+
+.goal-date-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.goal-date-shortcuts button {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: .2s ease;
+}
+.goal-date-shortcuts button:hover { border-color: var(--accent); color: var(--text-primary); }
+
+.goal-modal form input[type="date"] { color-scheme: dark; }
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 480px) {
+  .goal-modal form input,
+  .goal-modal form textarea,
+  .goal-modal form select,
+  .goals-search input,
+  .goals-toolbar select { font-size: 16px; } /* evita zoom automático no iOS */
+}

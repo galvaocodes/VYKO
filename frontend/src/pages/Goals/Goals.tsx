@@ -68,6 +68,13 @@ const sortOptions = [
   { value: "title", label: "Nome (A–Z)" },
 ];
 
+const dateShortcuts = [
+  { label: "Hoje", days: 0 },
+  { label: "+7 dias", days: 7 },
+  { label: "+30 dias", days: 30 },
+  { label: "+90 dias", days: 90 },
+];
+
 const emptyForm = {
   title: "",
   description: "",
@@ -76,6 +83,7 @@ const emptyForm = {
 };
 
 /* ---------- Utilitários ---------- */
+
 function addDaysISO(days: number) {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -84,10 +92,7 @@ function addDaysISO(days: number) {
 }
 
 function todayISO() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+  return addDaysISO(0);
 }
 
 function daysUntil(value: string | null): number | null {
@@ -362,8 +367,9 @@ export default function Goals() {
     const progress = Math.min(100, Math.max(0, value));
 
     setDrafts((prev) => {
-      const { [String(goal.id)]: _removed, ...rest } = prev;
-      return rest;
+      const next = { ...prev };
+      delete next[String(goal.id)];
+      return next;
     });
 
     patchGoal(
@@ -602,6 +608,11 @@ export default function Goals() {
               const isOpen = goal.status !== "completed" && goal.status !== "cancelled";
               const shown = drafts[String(goal.id)] ?? goal.progress;
 
+              // confirma o valor arrastado; ignora se não houve alteração
+              const commitDraft = () => {
+                if (drafts[String(goal.id)] !== undefined) setProgress(goal, shown);
+              };
+
               return (
                 <article
                   className={`goal-card status-${goal.status}${deadline.tone === "danger" ? " is-overdue" : ""}`}
@@ -667,12 +678,9 @@ export default function Goals() {
                             [String(goal.id)]: Number(event.target.value),
                           }))
                         }
-                       onPointerUp={() => { if (drafts[String(goal.id)] !== undefined) setProgress(goal, shown); }}
-onKeyUp={() => { if (drafts[String(goal.id)] !== undefined) setProgress(goal, shown); }}
-                        onKeyUp={() => setProgress(goal, shown)}
-                        onBlur={() => {
-                          if (drafts[String(goal.id)] !== undefined) setProgress(goal, shown);
-                        }}
+                        onPointerUp={commitDraft}
+                        onKeyUp={commitDraft}
+                        onBlur={commitDraft}
                       />
 
                       <div className="goal-quick-actions">
@@ -755,20 +763,6 @@ onKeyUp={() => { if (drafts[String(goal.id)] !== undefined) setProgress(goal, sh
                       </button>
                     )}
                   </div>
-
-                <div className="goal-date-shortcuts">
-  {[
-    { label: "1 mês", value: addDaysISO(30) },
-    { label: "3 meses", value: addDaysISO(90) },
-    { label: "6 meses", value: addDaysISO(180) },
-    { label: "Fim do ano", value: `${new Date().getFullYear()}-12-31` },
-    { label: "Sem prazo", value: "" },
-  ].map((s) => (
-    <button key={s.label} type="button" onClick={() => setForm({ ...form, target_date: s.value })}>
-      {s.label}
-    </button>
-  ))}
-</div>
                 </article>
               );
             })}
@@ -863,6 +857,21 @@ onKeyUp={() => { if (drafts[String(goal.id)] !== undefined) setProgress(goal, sh
                     onChange={(event) => setForm({ ...form, target_date: event.target.value })}
                   />
                 </div>
+              </div>
+
+              <div className="goal-date-shortcuts">
+                {dateShortcuts.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => setForm({ ...form, target_date: addDaysISO(item.days) })}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setForm({ ...form, target_date: "" })}>
+                  Sem prazo
+                </button>
               </div>
 
               <p className="goal-tip">
