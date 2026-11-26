@@ -63,6 +63,7 @@ import type { TaskSummary } from "./types/task";
 import type { GoalSummary } from "./types/goal";
 
 import "./App.css";
+import "./App.polish.css";
 
 /* =========================================================
    Dados base

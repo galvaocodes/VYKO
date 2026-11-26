@@ -1912,9 +1912,7 @@
     flex: none !important;
   }
 }
-.studio-preview {
-  outline: 6px solid red !important;
-}
+
 @media (max-width: 900px) {
   :has(> .studio-preview) {
     display: flex !important;
