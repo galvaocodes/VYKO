@@ -1,10 +1,14 @@
+
 /* =========================================================
-   VYKO — camada de refinamento
-   Importar DEPOIS do App.css. Remove brilhos, gradientes
-   metálicos e movimentos decorativos; define hierarquia.
+   VYKO — REFINED DESIGN SYSTEM
+   Refinamento visual + experiência mobile compacta.
+   Desktop preservado.
 ========================================================= */
 
-/* ---------- Tipografia: serifa para títulos, Geist para dados ---------- */
+
+/* =========================================================
+   01. TIPOGRAFIA
+========================================================= */
 
 .page-head h1,
 .module-placeholder h1 {
@@ -48,11 +52,20 @@
   font-weight: 400;
 }
 
-.page-sub { max-width: 56ch; line-height: 1.6; }
+.page-sub {
+  max-width: 56ch;
+  line-height: 1.6;
+}
 
-.label { color: var(--ink-2); font-weight: 500; }
+.label {
+  color: var(--ink-2);
+  font-weight: 500;
+}
 
-/* ---------- Superfícies: planas, borda fina, sem brilho ---------- */
+
+/* =========================================================
+   02. SUPERFÍCIES E CARDS
+========================================================= */
 
 .surface {
   border-radius: var(--r-lg);
@@ -62,37 +75,63 @@
 }
 
 .surface::before,
-.surface::after { display: none; }
+.surface::after {
+  display: none;
+}
 
-.surface:hover { border-color: var(--line-strong); }
+.surface:hover {
+  border-color: var(--line-strong);
+}
 
 .hero {
   background: linear-gradient(180deg, var(--panel-2), var(--panel));
   border-color: var(--line-strong);
 }
 
-.card { padding: 26px 28px; }
+.card {
+  padding: 26px 28px;
+}
 
-.bento { gap: 20px; }
+.bento {
+  gap: 20px;
+}
 
-.dashboard { gap: 32px; animation: dash-in .5s var(--ease) both; }
+.dashboard {
+  gap: 32px;
+  animation: dash-in .5s var(--ease) both;
+}
 
-.vyko-main { padding: 44px 48px 72px; }
+.vyko-main {
+  padding: 44px 48px 72px;
+}
 
-.vyko-topbar { padding: 0 48px; }
+.vyko-topbar {
+  padding: 0 48px;
+}
 
-/* ---------- Estrutura de página ---------- */
+
+/* =========================================================
+   03. ESTRUTURA DE PÁGINA
+========================================================= */
 
 .page-head {
   padding-bottom: 28px;
   border-bottom: 1px solid var(--line);
 }
 
-.card-foot { margin-top: 22px; padding-top: 16px; }
+.card-foot {
+  margin-top: 22px;
+  padding-top: 16px;
+}
 
-.sub { color: var(--ink-3); }
+.sub {
+  color: var(--ink-3);
+}
 
-/* ---------- Sidebar e topbar ---------- */
+
+/* =========================================================
+   04. SIDEBAR E TOPBAR
+========================================================= */
 
 .vyko-sidebar {
   background: var(--bg-soft);
@@ -119,9 +158,15 @@
   border-color: rgba(var(--bronze-rgb), .5);
 }
 
-.nav-group { font-weight: 500; letter-spacing: .01em; }
+.nav-group {
+  font-weight: 500;
+  letter-spacing: .01em;
+}
 
-.vyko-nav-item { min-height: 40px; border-radius: var(--r-sm); }
+.vyko-nav-item {
+  min-height: 40px;
+  border-radius: var(--r-sm);
+}
 
 .vyko-nav-item:hover,
 .vyko-nav-item.active:hover {
@@ -130,14 +175,19 @@
   padding-left: 12px;
 }
 
-.vyko-nav-item:hover svg { color: var(--ink-2); transform: none; }
+.vyko-nav-item:hover svg {
+  color: var(--ink-2);
+  transform: none;
+}
 
 .vyko-nav-item.active {
   background: rgba(var(--bronze-rgb), .1);
   color: var(--ink);
 }
 
-.vyko-nav-item.active svg { color: var(--bronze); }
+.vyko-nav-item.active svg {
+  color: var(--bronze);
+}
 
 .vyko-nav-item.active::before {
   left: -12px;
@@ -154,7 +204,9 @@
   color: var(--bronze-hi);
 }
 
-.topbar-search { background: var(--panel); }
+.topbar-search {
+  background: var(--panel);
+}
 
 .topbar-search:hover {
   border-color: var(--line-strong);
@@ -162,9 +214,13 @@
   box-shadow: none;
 }
 
-.topbar-search kbd { background: var(--bg); }
+.topbar-search kbd {
+  background: var(--bg);
+}
 
-.icon-btn { background: transparent; }
+.icon-btn {
+  background: transparent;
+}
 
 .icon-btn:hover {
   background: var(--panel-2);
@@ -173,11 +229,20 @@
   transform: none;
 }
 
-.icon-btn.notification i { border-color: var(--bg-soft); }
+.icon-btn.notification i {
+  border-color: var(--bg-soft);
+}
 
-/* ---------- Botões: um primário sólido, um secundário discreto ---------- */
 
-.btn { height: 40px; border-radius: var(--r-sm); font-weight: 500; }
+/* =========================================================
+   05. BOTÕES
+========================================================= */
+
+.btn {
+  height: 40px;
+  border-radius: var(--r-sm);
+  font-weight: 500;
+}
 
 .btn-primary {
   background: var(--bronze);
@@ -185,7 +250,9 @@
   box-shadow: none;
 }
 
-.btn-primary::after { display: none; }
+.btn-primary::after {
+  display: none;
+}
 
 .btn-primary:hover {
   background: var(--bronze-hi);
@@ -193,7 +260,10 @@
   box-shadow: none;
 }
 
-.btn-ghost { background: transparent; border-color: var(--line-strong); }
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+}
 
 .btn-ghost:hover {
   background: var(--panel-2);
@@ -201,10 +271,19 @@
   transform: none;
 }
 
-.link { color: var(--bronze-hi); }
-.link:hover { color: var(--ink); gap: 8px; }
+.link {
+  color: var(--bronze-hi);
+}
 
-/* ---------- Ícones, indicadores e pílulas ---------- */
+.link:hover {
+  color: var(--ink);
+  gap: 8px;
+}
+
+
+/* =========================================================
+   06. ÍCONES, INDICADORES E PÍLULAS
+========================================================= */
 
 .tile {
   background: transparent;
@@ -218,9 +297,20 @@
   color: var(--bronze-hi);
 }
 
-.delta { border-radius: 6px; font-weight: 500; }
-.delta.pos { background: rgba(147, 168, 131, .1); border-color: rgba(147, 168, 131, .25); }
-.delta.neg { background: rgba(201, 125, 102, .1); border-color: rgba(201, 125, 102, .25); }
+.delta {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.delta.pos {
+  background: rgba(147, 168, 131, .1);
+  border-color: rgba(147, 168, 131, .25);
+}
+
+.delta.neg {
+  background: rgba(201, 125, 102, .1);
+  border-color: rgba(201, 125, 102, .25);
+}
 
 .kpi-value {
   font: 500 clamp(26px, 2.2vw, 32px)/1.1 var(--font-serif);
@@ -234,13 +324,27 @@
   color: var(--ink);
 }
 
-.kpi-open:hover { background: var(--panel-3); }
+.kpi-open:hover {
+  background: var(--panel-3);
+}
 
-/* ---------- Gráficos ---------- */
 
-.chart-grid { stroke: rgba(233, 228, 216, .06); stroke-dasharray: 2 6; }
+/* =========================================================
+   07. GRÁFICOS
+========================================================= */
 
-.chart-cross { background: linear-gradient(180deg, rgba(217, 193, 154, .35), transparent); }
+.chart-grid {
+  stroke: rgba(233, 228, 216, .06);
+  stroke-dasharray: 2 6;
+}
+
+.chart-cross {
+  background: linear-gradient(
+    180deg,
+    rgba(217, 193, 154, .35),
+    transparent
+  );
+}
 
 .chart-dot {
   border-color: var(--panel);
@@ -248,7 +352,9 @@
   box-shadow: 0 0 0 3px rgba(var(--bronze-rgb), .22);
 }
 
-.chart-dot.live::after { display: none; }
+.chart-dot.live::after {
+  display: none;
+}
 
 .chart-tip,
 .bar-tip {
@@ -259,60 +365,716 @@
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .8);
 }
 
-.ring-track { stroke: rgba(233, 228, 216, .07); }
-.ring-value { filter: none; }
-.ring-center strong { font: 500 26px/1 var(--font-serif); }
+.ring-track {
+  stroke: rgba(233, 228, 216, .07);
+}
 
-.donut-track { stroke: rgba(233, 228, 216, .06); }
-.donut-center strong { font: 500 32px/1 var(--font-serif); }
+.ring-value {
+  filter: none;
+}
+
+.ring-center strong {
+  font: 500 26px/1 var(--font-serif);
+}
+
+.donut-track {
+  stroke: rgba(233, 228, 216, .06);
+}
+
+.donut-center strong {
+  font: 500 32px/1 var(--font-serif);
+}
 
 .meter,
-.segments { background: rgba(233, 228, 216, .07); height: 5px; }
+.segments {
+  background: rgba(233, 228, 216, .07);
+  height: 5px;
+}
 
 .meter > i {
   background: var(--bronze);
   box-shadow: none;
 }
 
-.bar.inc { background: var(--pos); opacity: .9; }
-.bar.exp { background: var(--neg); opacity: .9; }
-.bar-col:hover { background: rgba(233, 228, 216, .03); }
-.bar-col:hover .bar { filter: none; transform: none; opacity: 1; }
+.bar.inc {
+  background: var(--pos);
+  opacity: .9;
+}
 
-/* ---------- Listas ---------- */
+.bar.exp {
+  background: var(--neg);
+  opacity: .9;
+}
+
+.bar-col:hover {
+  background: rgba(233, 228, 216, .03);
+}
+
+.bar-col:hover .bar {
+  filter: none;
+  transform: none;
+  opacity: 1;
+}
+
+
+/* =========================================================
+   08. LISTAS
+========================================================= */
 
 .rank li:hover,
-.activity li:hover { background: rgba(233, 228, 216, .035); }
+.activity li:hover {
+  background: rgba(233, 228, 216, .035);
+}
 
-.activity li { padding: 15px 12px; }
+.activity li {
+  padding: 15px 12px;
+}
 
-.activity-icon { border-radius: 8px; }
-.activity-icon.inc { background: rgba(147, 168, 131, .1); }
-.activity-icon.exp { background: rgba(201, 125, 102, .1); }
+.activity-icon {
+  border-radius: 8px;
+}
 
-.activity-amount { font-family: var(--font-display); font-weight: 500; }
+.activity-icon.inc {
+  background: rgba(147, 168, 131, .1);
+}
 
-.donut-legend li.on { background: rgba(233, 228, 216, .05); }
+.activity-icon.exp {
+  background: rgba(201, 125, 102, .1);
+}
+
+.activity-amount {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+.donut-legend li.on {
+  background: rgba(233, 228, 216, .05);
+}
 
 .empty,
-.chart-empty { border-radius: var(--r-md); border-color: var(--line-strong); }
+.chart-empty {
+  border-radius: var(--r-md);
+  border-color: var(--line-strong);
+}
 
 .module-placeholder {
   border-radius: var(--r-lg);
   background: var(--panel);
 }
 
-/* ---------- Responsivo ---------- */
+
+/* =========================================================
+   09. RESPONSIVIDADE INTERMEDIÁRIA
+========================================================= */
 
 @media (max-width: 1280px) {
   .vyko-main,
-  .vyko-topbar { padding-inline: 32px; }
+  .vyko-topbar {
+    padding-inline: 32px;
+  }
 }
 
+
+/* =========================================================
+   10. MOBILE — LAYOUT COMPACTO
+========================================================= */
+
 @media (max-width: 650px) {
-  .vyko-main { padding: 28px 16px 48px; }
-  .vyko-topbar { padding-inline: 16px; }
-  .card { padding: 20px; }
-  .dashboard { gap: 24px; }
-  .page-head { padding-bottom: 20px; }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    overflow-x: hidden;
+  }
+
+  /* Estrutura principal */
+
+  .vyko-shell {
+    display: block;
+    min-height: 100dvh;
+  }
+
+  .vyko-workspace {
+    width: 100%;
+    min-width: 0;
+    min-height: 100dvh;
+  }
+
+
+  /* Navegação inferior */
+
+  .vyko-sidebar {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    width: 100%;
+    height: auto;
+    min-height: 62px;
+    padding: 6px 5px calc(6px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--line-strong);
+    background: rgba(18, 17, 14, .98);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .vyko-brand,
+  .vyko-sidebar > .nav-group,
+  .vyko-sidebar > .vyko-nav-item,
+  .sidebar-spacer,
+  .sidebar-account {
+    display: none;
+  }
+
+  .vyko-navigation {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .vyko-navigation::-webkit-scrollbar {
+    display: none;
+  }
+
+  .vyko-nav-item {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    border-radius: 9px;
+    font-size: 9px;
+    line-height: 1.1;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .vyko-nav-item svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .vyko-nav-item.active::before,
+  .nav-badge {
+    display: none;
+  }
+
+  .vyko-nav-item:hover,
+  .vyko-nav-item.active:hover {
+    padding-left: 2px;
+  }
+
+
+  /* Barra superior */
+
+  .vyko-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: 54px;
+    min-height: 54px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .workspace-breadcrumb {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .workspace-breadcrumb strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .vyko-topbar-actions {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .topbar-search,
+  .icon-btn {
+    width: 35px;
+    height: 35px;
+    min-width: 35px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .topbar-search span,
+  .topbar-search kbd {
+    display: none;
+  }
+
+
+  /* Área de conteúdo */
+
+  .vyko-main {
+    width: 100%;
+    min-width: 0;
+    padding: 18px 12px calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .dashboard {
+    gap: 17px;
+  }
+
+
+  /* Cabeçalhos */
+
+  .page-head {
+    padding-bottom: 15px;
+  }
+
+  .page-head h1,
+  .module-placeholder h1 {
+    font-size: 25px;
+    line-height: 1.15;
+    letter-spacing: -.025em;
+    margin: 3px 0 7px;
+  }
+
+  .page-sub {
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    width: 100%;
+  }
+
+  .page-actions .btn {
+    flex: 1 1 130px;
+    min-width: 0;
+    min-height: 38px;
+    height: auto;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+
+
+  /* Grade e cards */
+
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .bento > * {
+    grid-column: 1 / -1 !important;
+    min-width: 0;
+  }
+
+  .card {
+    min-width: 0;
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  .card-title {
+    font-size: 16px;
+  }
+
+  .card-head {
+    gap: 8px;
+  }
+
+  .hero-value strong {
+    font-size: 32px;
+  }
+
+  .hero-value {
+    gap: 7px;
+  }
+
+  .hero .card-head {
+    flex-wrap: wrap;
+  }
+
+  .today-body,
+  .goal-body {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .today-stats {
+    min-width: 0;
+  }
+
+  .kpi-value {
+    font-size: 23px;
+  }
+
+  .card-foot {
+    margin-top: 13px;
+    padding-top: 10px;
+  }
+
+
+  /* Ferramentas e controles */
+
+  .head-tools {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .segmented {
+    max-width: 100%;
+  }
+
+  .segmented button {
+    padding-inline: 9px;
+    font-size: 11px;
+  }
+
+  .legend {
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 10px;
+  }
+
+
+  /* Gráficos */
+
+  .bars {
+    height: 155px;
+    gap: 4px;
+  }
+
+  .bar-pair {
+    gap: 3px;
+  }
+
+  .bar-label {
+    font-size: 9px;
+  }
+
+
+  /* Atividade */
+
+  .activity li {
+    padding: 10px 5px;
+  }
+
+
+  /* Formulários */
+
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+
+  /* Menus flutuantes */
+
+  .menu {
+    position: fixed;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: 72px !important;
+    top: auto !important;
+    width: auto;
+    max-width: none;
+  }
+
+  .module-placeholder {
+    padding: 17px 14px;
+  }
+}
+
+
+/* =========================================================
+   11. TELAS PEQUENAS
+========================================================= */
+
+@media (max-width: 390px) {
+
+  .vyko-main {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .vyko-topbar {
+    padding-inline: 10px;
+  }
+
+  .page-head h1,
+  .module-placeholder h1 {
+    font-size: 23px;
+  }
+
+  .card {
+    padding: 12px;
+  }
+
+  .hero-value strong {
+    font-size: 29px;
+  }
+
+  .vyko-nav-item {
+    font-size: 8px;
+  }
+
+  .segmented button {
+    padding-inline: 7px;
+  }
+}
+
+/* VYKO — modal de personalização no celular */
+@media (max-width: 650px) {
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    overflow: hidden;
+  }
+
+  .modal.studio {
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100dvh - 20px);
+    min-height: 0;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .modal-head {
+    flex: 0 0 auto;
+    padding: 17px 16px 14px;
+    gap: 10px;
+  }
+
+  .modal-head h2 {
+    font-size: 18px;
+  }
+
+  .modal-head p {
+    max-width: 290px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .modal-head .icon-btn {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .studio-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 16px;
+    gap: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* A prévia é redundante no celular */
+  .studio-preview {
+    display: none;
+  }
+
+  .studio-controls {
+    width: 100%;
+    min-width: 0;
+    gap: 17px;
+  }
+
+  .field {
+    width: 100%;
+    min-width: 0;
+    gap: 7px;
+  }
+
+  .field-label {
+    font-size: 12px;
+  }
+
+  .photo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .photo-row .avatar {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+
+  .photo-row .btn {
+    min-height: 36px;
+    height: auto;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .studio-controls .input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    font-size: 14px;
+  }
+
+  .swatches {
+    gap: 10px;
+  }
+
+  .swatch {
+    width: 30px;
+    height: 30px;
+  }
+
+  .modal-foot {
+    flex: 0 0 auto;
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .modal-foot .btn {
+    min-height: 38px;
+    height: auto;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+}
+
+/* VYKO — correção do estúdio de perfil no mobile */
+@media (max-width: 650px) {
+  .modal-backdrop {
+    padding: 10px;
+    align-items: center;
+    overflow-y: auto;
+  }
+
+  .modal.studio {
+    width: 100%;
+    max-width: 480px;
+    max-height: 90dvh;
+    min-height: 0;
+    border-radius: 20px;
+  }
+
+  .modal.studio .modal-head {
+    flex-shrink: 0;
+    padding: 20px;
+    gap: 12px;
+  }
+
+  .modal.studio .modal-head h2 {
+    font-size: 19px;
+  }
+
+  .modal.studio .modal-head p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .modal.studio .studio-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 22px;
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  .modal.studio .studio-preview {
+    display: none;
+  }
+
+  .modal.studio .studio-controls {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    gap: 20px;
+  }
+
+  .modal.studio .field {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .modal.studio .field-label {
+    display: block;
+    position: static;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .modal.studio .input {
+    display: block;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    font-size: 16px;
+    line-height: normal;
+  }
+
+  .modal.studio .photo-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .modal.studio .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .modal.studio .modal-foot {
+    flex-shrink: 0;
+    padding: 14px 20px;
+    gap: 10px;
+  }
+
+  .modal.studio .modal-foot .btn {
+    min-height: 42px;
+  }
 }
