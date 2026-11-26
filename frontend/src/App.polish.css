@@ -326,3 +326,29 @@ body {
   .skeleton { animation: none; }
   .btn-primary::after { display: none; }
 }
+
+/* ---------- Wordmark da marca ---------- */
+
+.vyko-brand { gap: 11px; margin-bottom: 30px; }
+
+.wordmark {
+  display: block;
+  height: 20px;
+  width: auto;
+  flex: none;
+  color: var(--ink);
+  overflow: visible;
+}
+
+.wordmark .wm-ring { stroke: var(--bronze-hi); }
+
+.vyko-brand .wordmark { transition: transform .35s var(--ease); }
+.vyko-brand:hover .wordmark { transform: translateX(2px); }
+
+@media (max-width: 900px) {
+  .wordmark { display: none; }
+}
+
+@media (max-width: 650px) {
+  .wordmark { display: block; }
+}

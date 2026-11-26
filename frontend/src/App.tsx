@@ -447,18 +447,42 @@ function LogoMark({ size = 36 }: { size?: number }) {
   );
 }
 
-function Brand({ onClick }: { onClick: () => void }) {
+function Wordmark() {
   return (
-    <button className="vyko-brand" onClick={onClick} aria-label="Ir para o Dashboard">
-      <LogoMark size={36} />
-      <span className="brand-name">
-        Vyko
-        <small>Espaço pessoal</small>
-      </span>
-    </button>
+    <svg
+      className="wordmark"
+      viewBox="0 0 62 25"
+      role="img"
+      aria-label="Vyko"
+      fill="none"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      stroke="currentColor"
+    >
+      {/* v */}
+      <path d="M2 7 L7 18 L12 7" />
+      {/* y */}
+      <path d="M16 7 L21.6 17" />
+      <path d="M26 7 L19 23" />
+      {/* k */}
+      <path d="M32 1 V18" />
+      <path d="M41.5 7 L32 13.5" />
+      <path d="M36 11 L42 18" />
+      {/* o */}
+      <circle className="wm-ring" cx="53" cy="12.5" r="5.5" />
+    </svg>
   );
 }
 
+function Brand({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="vyko-brand" onClick={onClick} aria-label="Ir para o Dashboard">
+      <LogoMark size={34} />
+      <Wordmark />
+    </button>
+  );
+}
 /* =========================================================
    Avatar, menu de perfil e estúdio de personalização
 ========================================================= */
