@@ -1885,3 +1885,20 @@
     position: relative !important;
   }
 }
+
+@media (max-width: 900px) {
+  :has(> .studio-preview) {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: 1fr !important;
+    gap: 16px;
+  }
+  .studio-preview {
+    position: static !important;
+    top: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    flex: none !important;
+    transform: none !important;
+  }
+}
