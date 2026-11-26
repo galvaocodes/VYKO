@@ -1867,3 +1867,21 @@
     transition-duration: .01ms !important;
   }
 }
+@media (max-width: 760px) {
+  .studio {
+    display: flex !important;
+    flex-direction: column;
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto !important;
+  }
+  .studio-preview {
+    position: relative !important;
+    height: auto !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+    overflow: visible !important;
+  }
+  .studio-preview > * {
+    position: relative !important;
+  }
+}
