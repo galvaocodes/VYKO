@@ -1,357 +1,177 @@
 /* =========================================================
-   VYKO — App.polish.css
-   Camada de acabamento. Importe DEPOIS do App.css:
-   import "./App.css";
-   import "./App.polish.css";
+   VYKO — Goals.polish.css
+   Importe DEPOIS do Goals.css:
+   import "./Goals.css";
+   import "./Goals.polish.css";
 ========================================================= */
 
-/* ---------- Fonte do app inteiro: Geist ---------- */
-
-:root {
-  --font-display: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
-  --font-body: var(--font-display) !important;
+/* O App já tem padding e largura máxima: sem isso o conteúdo
+   ficava com margem dupla e desalinhado do Dashboard. */
+.goals-page {
+  max-width: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
-html, body, button, input, select, textarea {
-  font-family: var(--font-display);
+.goals-header,
+.goals-dashboard { margin-bottom: 0; }
+
+/* ---------- Escala de texto legível (antes: 10–12px) ---------- */
+
+.goals-header h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+.goals-header p { font-size: 14px; }
+
+.goals-panel h2 { font-size: 16px; letter-spacing: -.015em; }
+.goals-panel-text p,
+.goals-panel-empty { font-size: 13.5px; }
+.goals-mini-stats li { font-size: 13px; }
+.goals-mini-stats strong { font-size: 15px; }
+.goals-upcoming strong { font-size: 13.5px; }
+.goals-upcoming span { font-size: 12px; }
+.goal-chip { padding: 4px 9px; font-size: 11.5px; }
+
+.goals-search input,
+.goals-toolbar select { min-height: 42px; font-size: 13.5px; }
+
+.goals-filters button { padding: 8px 13px; font-size: 13px; }
+.goals-filters button span { font-size: 11.5px; }
+.goals-filters button.active {
+  border-color: rgba(var(--bronze-rgb, 185, 141, 91), .35);
+  background: rgba(var(--bronze-rgb, 185, 141, 91), .14);
 }
 
-/* ---------- Base: tipografia e detalhes de sistema ---------- */
+.goal-category { font-size: 12.5px; }
+.goal-card h3 { font-size: 16.5px; letter-spacing: -.015em; }
+.goal-description { min-height: 40px; font-size: 13px; line-height: 1.55; }
+.goal-status-label { font-size: 12px; }
+.goal-progress-heading strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.goal-quick-actions button { padding: 7px 11px; font-size: 12px; }
+.goal-card-footer { font-size: 12px; }
 
-html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+.goals-empty h3 { font-size: 17px; }
+.goals-empty p { font-size: 13.5px; }
+.goals-empty-cta,
+.goals-suggestions button { font-size: 12.5px; }
 
-body {
-  font-feature-settings: "cv11", "ss01", "calt";
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+.goal-modal form label,
+.goal-suggest > span { font-size: 13px; }
+.goal-modal form input,
+.goal-modal form textarea,
+.goal-modal form select { font-size: 14px; }
+.goal-tip,
+.goal-confirm-text { font-size: 12.5px; }
+.goal-cancel-button { font-size: 13px; }
+.goals-error { font-size: 13px; }
+.goals-toast { font-size: 13.5px; }
+
+/* ---------- Alvos de clique maiores ---------- */
+
+.goal-card-actions button { width: 34px; height: 34px; }
+.goal-archive { width: 30px; height: 30px; }
+.goals-suggestions button { padding: 8px 13px; }
+
+.goals-create-button {
+  min-height: 40px;
+  font-size: 13.5px;
+  border-radius: var(--r-sm, 9px);
+  background: linear-gradient(180deg, var(--bronze-hi, var(--accent)), var(--bronze, var(--accent)));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 20px -10px rgba(var(--bronze-rgb, 185,141,91), .7);
 }
+.goals-danger-button { background: var(--goals-danger); box-shadow: none; }
 
-::selection { background: rgba(var(--bronze-rgb), .35); color: #fff; }
+/* ---------- Painéis e cards no mesmo acabamento do Dashboard ---------- */
 
-/* Números alinhados em todo lugar onde há dado */
-.kpi-value, .hero-value strong, .today-stats strong, .ring-center strong,
-.donut-center strong, .activity-amount, .rank-row strong, .stat-list strong,
-.card-foot strong, .chart-tip strong, .nav-badge {
-  font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum", "lnum";
-}
-
-/* Scrollbar discreta */
-* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
-*::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
-  border-radius: 99px;
-  background: rgba(255,255,255,.14) padding-box;
-}
-*::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.26) padding-box; }
-
-/* Foco visível e consistente (teclado) */
-:where(button, a, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--bronze-hi);
-  outline-offset: 2px;
-  border-radius: var(--r-sm);
-}
-.input:focus-visible { outline: none; }
-
-/* ---------- Fundo com profundidade ---------- */
-
-.vyko-shell { position: relative; isolation: isolate; }
-
-.vyko-shell::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
+.goals-panel,
+.goals-content {
+  border-radius: var(--r-lg, 16px);
   background:
-    radial-gradient(900px 480px at 78% -8%, rgba(var(--bronze-rgb), .09), transparent 70%),
-    radial-gradient(700px 420px at 8% 108%, rgba(var(--bronze-rgb), .05), transparent 70%);
-}
-
-/* Granulado fino: tira o ar de "tela chapada" */
-.vyko-shell::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  pointer-events: none;
-  opacity: .035;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* ---------- Sidebar ---------- */
-
-.vyko-sidebar {
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.025), transparent 30%),
-    var(--bg-soft);
-}
-
-.vyko-nav-item { overflow: hidden; }
-
-/* Barra lateral do item ativo */
-.vyko-nav-item.active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(180deg, var(--bronze-hi), var(--bronze-lo));
-  box-shadow: 0 0 14px rgba(var(--bronze-rgb), .7);
-}
-
-.vyko-nav-item.active {
-  background:
-    linear-gradient(90deg, rgba(var(--bronze-rgb), .18), rgba(var(--bronze-rgb), .06));
-  box-shadow: inset 0 0 0 1px rgba(var(--bronze-rgb), .16);
-}
-
-.nav-group {
-  letter-spacing: .01em;
-  opacity: .8;
-}
-
-/* ---------- Topbar ---------- */
-
-.vyko-topbar {
-  background: rgba(14, 13, 11, .6);
-  box-shadow: 0 1px 0 rgba(255,255,255,.03);
-}
-
-.topbar-search { box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
-
-.topbar-search:focus-visible,
-.topbar-search:hover {
-  border-color: rgba(var(--bronze-rgb), .45);
-  box-shadow: 0 0 0 4px rgba(var(--bronze-rgb), .08);
-}
-
-.topbar-search kbd {
-  box-shadow: 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 0 rgba(0,0,0,.4);
-}
-
-/* ---------- Cabeçalho da página ---------- */
-
-.page-head h1 {
-  background: linear-gradient(180deg, #fff 20%, rgba(255,255,255,.72));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.pill {
-  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
-}
-
-.pill-dot.pos { box-shadow: 0 0 0 3px rgba(var(--pos-rgb), .18); }
-.pill-dot.neg { box-shadow: 0 0 0 3px rgba(var(--neg-rgb), .18); }
-
-/* ---------- Botões com acabamento ---------- */
-
-.btn-primary {
-  position: relative;
-  overflow: hidden;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.45),
-    inset 0 -1px 0 rgba(0,0,0,.18),
-    0 10px 24px -12px rgba(var(--bronze-rgb), .85),
-    0 0 0 1px rgba(var(--bronze-rgb), .5);
-}
-
-.btn-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
-  transform: translateX(-120%);
-  transition: transform .7s var(--ease);
-}
-
-.btn-primary:hover::after { transform: translateX(120%); }
-
-.btn-ghost { box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
-
-/* ---------- Cards ---------- */
-
-.surface {
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.05),
-    0 1px 2px rgba(0,0,0,.4),
-    0 18px 40px -24px rgba(0,0,0,.7);
-}
-
-.card-title { letter-spacing: -.02em; }
-
-.tile {
-  background: linear-gradient(145deg, rgba(var(--bronze-rgb), .22), rgba(var(--bronze-rgb), .08));
-  box-shadow: inset 0 0 0 1px rgba(var(--bronze-rgb), .22);
-}
-
-/* Entrada orquestrada: um único momento ao carregar */
-@media (prefers-reduced-motion: no-preference) {
-  .bento > .surface {
-    animation: card-rise .6s var(--ease) both;
-  }
-  .bento > .surface:nth-child(1) { animation-delay: .04s; }
-  .bento > .surface:nth-child(2) { animation-delay: .09s; }
-  .bento > .surface:nth-child(3) { animation-delay: .14s; }
-  .bento > .surface:nth-child(4) { animation-delay: .18s; }
-  .bento > .surface:nth-child(5) { animation-delay: .22s; }
-  .bento > .surface:nth-child(6) { animation-delay: .26s; }
-  .bento > .surface:nth-child(n+7) { animation-delay: .3s; }
-
-  @keyframes card-rise {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  /* o .dashboard já anima; evita animação dupla */
-  .dashboard { animation: none; }
-}
-
-/* ---------- Hero ---------- */
-
-.hero-value strong {
-  background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,.7));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.delta { box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
-
-.segmented button[aria-pressed="true"] {
-  background: linear-gradient(180deg, var(--panel-3), var(--panel-2));
-}
-
-/* ---------- KPIs ---------- */
-
-.kpi .label { letter-spacing: .005em; }
-.kpi-value { letter-spacing: -.04em; }
-
-.trend { box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
-
-/* ---------- Gráficos ---------- */
-
-.chart-grid { stroke: rgba(255,255,255,.06); }
-
-.chart-tip,
-.bar-tip,
-.menu {
-  border: 1px solid var(--line-strong);
-  background: rgba(22, 20, 16, .92);
-}
-
-.bar.inc { box-shadow: 0 0 18px -6px rgba(var(--pos-rgb), .5); }
-.bar.exp { box-shadow: 0 0 18px -6px rgba(var(--neg-rgb), .5); }
-
-.meter { box-shadow: inset 0 1px 1px rgba(0,0,0,.35); }
-
-.meter > i {
-  position: relative;
-  box-shadow: 0 0 12px -2px rgba(var(--bronze-rgb), .55);
-}
-
-/* ---------- Atividade ---------- */
-
-.activity-icon {
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
-}
-
-.activity li { position: relative; }
-
-.activity li:hover { background: rgba(255,255,255,.04); }
-
-.activity li:hover .activity-info strong { color: #fff; }
-
-/* ---------- Skeleton de carregamento ---------- */
-
-.skeleton {
-  display: inline-block;
-  width: 9ch;
-  height: .85em;
-  vertical-align: middle;
-  border-radius: 8px;
-  background: linear-gradient(90deg,
-    rgba(255,255,255,.05) 25%,
-    rgba(255,255,255,.12) 45%,
-    rgba(255,255,255,.05) 65%);
-  background-size: 220% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-
-.skeleton.block { display: block; width: 100%; height: 14px; margin-block: 10px; }
-
-@keyframes shimmer {
-  from { background-position: 120% 0; }
-  to { background-position: -120% 0; }
-}
-
-/* ---------- Modal ---------- */
-
-.modal {
-  border: 1px solid var(--line-strong);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.06),
-    0 40px 90px -30px rgba(0,0,0,.85);
-}
-
-/* Card de prévia (a regra original estava quebrada no App.css) */
-.studio-preview {
-  align-self: start;
-  position: sticky;
-  top: 0;
-  overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  background: var(--panel-2);
-  box-shadow: 0 24px 50px -28px rgba(0,0,0,.8);
-}
-
-.preview-banner {
-  box-shadow: inset 0 -1px 0 rgba(0,0,0,.25);
-}
-
-@media (max-width: 900px) {
-  .studio-preview { position: relative; max-width: none; }
-}
-
-/* ---------- Placeholder dos módulos ---------- */
-
-.module-placeholder {
-  background:
-    radial-gradient(520px 220px at 0 0, rgba(var(--bronze-rgb), .09), transparent 70%),
     linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,0) 45%),
-    var(--panel);
+    var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 18px 40px -26px rgba(0,0,0,.7);
 }
 
-/* ---------- Acessibilidade de movimento ---------- */
+.goals-ring-fill { stroke: var(--bronze-hi, var(--accent)); }
 
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
-  .btn-primary::after { display: none; }
+.goal-card {
+  border-radius: var(--r-md, 12px);
+  transition: border-color .2s ease, transform .2s ease, background .2s ease;
+}
+.goal-card:hover { background: rgba(255,255,255,.025); }
+
+.goal-progress-track { height: 6px; }
+.goal-progress-fill {
+  background: linear-gradient(90deg, var(--bronze-lo, var(--accent)), var(--bronze-hi, var(--accent)));
+}
+.goal-card.status-completed .goal-progress-fill { background: var(--goals-success); }
+
+/* Meta atrasada: o card inteiro avisa */
+.goal-card.is-overdue { border-left-color: var(--goals-danger); }
+.goal-card.is-overdue .goal-progress-fill { background: var(--goals-danger); }
+
+/* ---------- Slider de progresso ---------- */
+
+.goal-progress-control input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: transparent;
+}
+.goal-progress-control input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9px;
+  background: var(--border);
+}
+.goal-progress-control input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 3px solid var(--bg-main);
+  border-radius: 50%;
+  background: var(--bronze-hi, var(--accent));
+  box-shadow: 0 0 0 1px var(--border), 0 2px 6px rgba(0,0,0,.5);
+  transition: transform .15s ease;
+}
+.goal-progress-control input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.2); }
+.goal-progress-control input[type="range"]::-moz-range-track { height: 4px; border-radius: 9px; background: var(--border); }
+.goal-progress-control input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border: 3px solid var(--bg-main); border-radius: 50%; background: var(--bronze-hi, var(--accent));
 }
 
-/* ---------- Marca ---------- */
+/* ---------- Atalhos de data no formulário ---------- */
 
-.vyko-brand { gap: 11px; margin-bottom: 30px; }
-
-.brand-name {
-  display: block;
-  font: 600 21px/1 var(--font-display);
-  letter-spacing: -.055em;
-  font-feature-settings: "ss01", "cv11";
-  color: var(--ink);
+.goal-date-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
 }
+.goal-date-shortcuts button {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 500 12px inherit;
+  cursor: pointer;
+  transition: .2s ease;
+}
+.goal-date-shortcuts button:hover { border-color: var(--accent); color: var(--text-primary); }
 
-.brand-name small { display: none; }
+.goal-modal form input[type="date"] { color-scheme: dark; }
 
-@media (max-width: 650px) {
-  .brand-name { display: block; }
+/* ---------- Mobile ---------- */
+
+@media (max-width: 480px) {
+  .goal-modal form input,
+  .goal-modal form textarea,
+  .goal-modal form select,
+  .goals-search input,
+  .goals-toolbar select { font-size: 16px; } /* evita zoom automático no iOS */
 }

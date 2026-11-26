@@ -30,6 +30,7 @@ import goalService from "../../services/goalService";
 import type { Goal, GoalCreate, GoalStatus } from "../../types/goal";
 
 import "./Goals.css";
+import "./Goals.polish.css";
 
 /* ---------- Constantes ---------- */
 
@@ -75,6 +76,12 @@ const emptyForm = {
 };
 
 /* ---------- Utilitários ---------- */
+function addDaysISO(days: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 function todayISO() {
   const now = new Date();
@@ -597,7 +604,7 @@ export default function Goals() {
 
               return (
                 <article
-                  className={`goal-card status-${goal.status}`}
+                  className={`goal-card status-${goal.status}${deadline.tone === "danger" ? " is-overdue" : ""}`}
                   key={goal.id}
                   style={{ ["--goal-color" as string]: meta.color }}
                 >
@@ -660,7 +667,8 @@ export default function Goals() {
                             [String(goal.id)]: Number(event.target.value),
                           }))
                         }
-                        onPointerUp={() => setProgress(goal, shown)}
+                       onPointerUp={() => { if (drafts[String(goal.id)] !== undefined) setProgress(goal, shown); }}
+onKeyUp={() => { if (drafts[String(goal.id)] !== undefined) setProgress(goal, shown); }}
                         onKeyUp={() => setProgress(goal, shown)}
                         onBlur={() => {
                           if (drafts[String(goal.id)] !== undefined) setProgress(goal, shown);
@@ -747,6 +755,20 @@ export default function Goals() {
                       </button>
                     )}
                   </div>
+
+                <div className="goal-date-shortcuts">
+  {[
+    { label: "1 mês", value: addDaysISO(30) },
+    { label: "3 meses", value: addDaysISO(90) },
+    { label: "6 meses", value: addDaysISO(180) },
+    { label: "Fim do ano", value: `${new Date().getFullYear()}-12-31` },
+    { label: "Sem prazo", value: "" },
+  ].map((s) => (
+    <button key={s.label} type="button" onClick={() => setForm({ ...form, target_date: s.value })}>
+      {s.label}
+    </button>
+  ))}
+</div>
                 </article>
               );
             })}
