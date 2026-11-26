@@ -1,4 +1,3 @@
-
 /* =========================================================
    VYKO — App.css
    Hierarquia por espaço e tipografia, não por brilho.
@@ -1382,6 +1381,7 @@
   background: var(--panel);
   box-shadow: var(--shadow-pop);
   overflow: hidden;
+  animation: modal-in .25s var(--ease) both;
 }
 
 @keyframes modal-in {
@@ -1423,6 +1423,7 @@
 
 .studio-preview {
   align-self: start;
+  min-width: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -1451,8 +1452,24 @@
   box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7);
 }
 
-.preview-body strong { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
-.preview-body > span { color: var(--ink-3); font-size: 13px; }
+.preview-body strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-body > span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .preview-meter {
   width: 100%;
@@ -1473,15 +1490,16 @@
 .preview-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 14px;
 }
 
 .preview-actions .btn { height: 32px; padding: 0 12px; font-size: 12.5px; pointer-events: none; }
 
-.studio-controls { display: flex; flex-direction: column; gap: 22px; }
+.studio-controls { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 
-.field { display: flex; flex-direction: column; gap: 9px; }
+.field { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .field-label { color: var(--ink-2); font-size: 13px; font-weight: 500; }
 .field-error { color: var(--neg); font-size: 12.5px; }
 
@@ -1570,13 +1588,17 @@
 
   .span-4 { grid-column: span 12; }
   .page-head { flex-direction: column; align-items: flex-start; }
-  .studio-body {
-  grid-template-columns: minmax(0, 1fr) !important;
-}
 
-.studio-preview {
-  display: none !important;
-}
+  /* Modal: prévia fica em cima, controles embaixo (uma coluna) */
+  .studio-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .studio-preview {
+    width: 100%;
+    max-width: 360px;
+  }
 }
 
 /* ---------- MOBILE ---------- */
@@ -1675,12 +1697,12 @@
   .activity-date { display: none; }
   .module-placeholder { min-height: 260px; padding: 24px; }
 
-  /* Modal de personalização: estrutura mobile corrigida */
+  /* -------------------------------------------------------
+     Modal de personalização (mobile)
+     Prévia compacta no topo + controles empilhados embaixo.
+  ------------------------------------------------------- */
 
   .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1704,21 +1726,13 @@
     padding: 18px 18px 15px;
   }
 
-  .modal.studio .modal-head h2 {
-    font-size: 19px;
-  }
+  .modal.studio .modal-head h2 { font-size: 19px; }
 
   .modal.studio .modal-head p {
     font-size: 12.5px;
     line-height: 1.45;
   }
 
-  /* Remove a prévia duplicada do mobile */
-  .modal.studio .studio-preview {
-    display: none !important;
-  }
-
-  /* Os controles ocupam a largura toda */
   .modal.studio .studio-body {
     display: block;
     flex: 1 1 auto;
@@ -1729,6 +1743,37 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+
+  /* Prévia compacta: banner baixo, avatar menor, sem barra e sem botões */
+  .modal.studio .studio-preview {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin-bottom: 20px;
+  }
+
+  .modal.studio .preview-banner { height: 56px; }
+
+  .modal.studio .preview-body {
+    gap: 2px;
+    padding: 0 16px 16px;
+  }
+
+  .modal.studio .preview-body .avatar {
+    width: 56px !important;
+    height: 56px !important;
+    flex: 0 0 56px !important;
+    margin-top: -28px;
+    margin-bottom: 8px;
+    border-width: 3px;
+    font-size: 21px !important;
+  }
+
+  .modal.studio .preview-body strong { font-size: 16px; }
+  .modal.studio .preview-body > span { font-size: 12.5px; }
+
+  .modal.studio .preview-meter,
+  .modal.studio .preview-actions { display: none; }
 
   .modal.studio .studio-controls {
     display: flex;
@@ -1759,9 +1804,9 @@
   }
 
   .modal.studio .photo-row .avatar {
-    width: 48px;
-    height: 48px;
-    flex: 0 0 48px;
+    width: 48px !important;
+    height: 48px !important;
+    flex: 0 0 48px !important;
   }
 
   .modal.studio .photo-row .btn {
@@ -1777,7 +1822,7 @@
     min-width: 0;
     height: 42px;
     box-sizing: border-box;
-    font-size: 15px;
+    font-size: 16px; /* 16px evita o zoom automático do iOS ao focar */
   }
 
   .modal.studio .swatches {
@@ -1785,6 +1830,9 @@
     flex-wrap: wrap;
     gap: 10px;
   }
+
+  .modal.studio .segmented { width: 100%; }
+  .modal.studio .segmented button { flex: 1; }
 
   .modal.studio .modal-foot {
     display: flex;
