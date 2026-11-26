@@ -1422,13 +1422,20 @@
 }
 
 .studio-preview {
-  align-self: start;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--panel-2);
-}
+ @media (max-width: 900px) {
+  :has(> .studio-preview) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  :has(> .studio-preview) > * {
+    position: static !important;
+    grid-area: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    flex: none !important;
+  }
+}}
 
 .preview-banner {
   height: 96px;
