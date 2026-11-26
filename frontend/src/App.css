@@ -1915,3 +1915,17 @@
 .studio-preview {
   outline: 6px solid red !important;
 }
+@media (max-width: 900px) {
+  :has(> .studio-preview) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  :has(> .studio-preview) > * {
+    position: static !important;
+    grid-area: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    flex: none !important;
+  }
+}
