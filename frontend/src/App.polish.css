@@ -5,6 +5,17 @@
    import "./App.polish.css";
 ========================================================= */
 
+/* ---------- Fonte do app inteiro: Geist ---------- */
+
+:root {
+  --font-display: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+  --font-body: var(--font-display) !important;
+}
+
+html, body, button, input, select, textarea {
+  font-family: var(--font-display);
+}
+
 /* ---------- Base: tipografia e detalhes de sistema ---------- */
 
 html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
@@ -327,28 +338,20 @@ body {
   .btn-primary::after { display: none; }
 }
 
-/* ---------- Wordmark da marca ---------- */
+/* ---------- Marca ---------- */
 
 .vyko-brand { gap: 11px; margin-bottom: 30px; }
 
-.wordmark {
+.brand-name {
   display: block;
-  height: 20px;
-  width: auto;
-  flex: none;
+  font: 600 21px/1 var(--font-display);
+  letter-spacing: -.055em;
+  font-feature-settings: "ss01", "cv11";
   color: var(--ink);
-  overflow: visible;
 }
 
-.wordmark .wm-ring { stroke: var(--bronze-hi); }
-
-.vyko-brand .wordmark { transition: transform .35s var(--ease); }
-.vyko-brand:hover .wordmark { transform: translateX(2px); }
-
-@media (max-width: 900px) {
-  .wordmark { display: none; }
-}
+.brand-name small { display: none; }
 
 @media (max-width: 650px) {
-  .wordmark { display: block; }
+  .brand-name { display: block; }
 }
