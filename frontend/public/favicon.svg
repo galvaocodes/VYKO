@@ -1,8 +1,30 @@
 
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="12" fill="#171511"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bronze" x1="8" y1="8" x2="55" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8C6545"/>
+      <stop offset=".32" stop-color="#D9B78C"/>
+      <stop offset=".58" stop-color="#F0D7B3"/>
+      <stop offset=".82" stop-color="#B8895C"/>
+      <stop offset="1" stop-color="#765137"/>
+    </linearGradient>
+
+    <linearGradient id="highlight" x1="17" y1="10" x2="33" y2="43" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF0D9" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#FFF0D9" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
   <path
-    d="M10 11h9l5 11 5-11h9L24 39 10 11Z"
-    fill="#C5A477"
+    d="M7 9 H19.2 L31.8 39.2 L45.2 9 H57 L36.1 55 H27.3 Z"
+    fill="url(#bronze)"
+  />
+
+  <path
+    d="M9.5 11 H17.8 L29.4 38.8"
+    fill="none"
+    stroke="url(#highlight)"
+    stroke-width="1.4"
+    stroke-linecap="round"
   />
 </svg>
