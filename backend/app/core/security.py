@@ -1,3 +1,4 @@
+
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -22,7 +23,7 @@ def verify_password(
 
 def create_access_token(
     subject: str,
-    expires_minutes: int = 30,
+    expires_minutes: int = 1440,
 ) -> str:
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=expires_minutes
