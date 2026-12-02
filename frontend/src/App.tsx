@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "./contexts/AuthContext";
+import TodayAttention from "./pages/Dashboard/TodayAttention";
 import Login from "./pages/Login/Login";
 import Profile from "./pages/Profile/Profile";
 import Finance from "./pages/Finance/Finance";
@@ -43,12 +44,11 @@ import NotificationCenter from "./components/NotificationCenter/NotificationCent
 import {
   Surface,
   AreaChart,
-  Sparkline,
   Donut,
+  Sparkline,
   Ring,
-  GroupedBars,
 } from "./components/Charts/Charts";
-import type { BarDatum, Point } from "./components/Charts/Charts";
+import type { Point } from "./components/Charts/Charts";
 
 import { financeService } from "./services/financeService";
 import habitService from "./services/habitService";
@@ -60,7 +60,8 @@ import type { FinanceSummary, FinanceTransaction } from "./types/finance";
 import type { HabitSummary } from "./types/habit";
 import type { StudySummary } from "./types/study";
 import type { TaskSummary } from "./types/task";
-import type { GoalSummary } from "./types/goal";
+import type { Goal, GoalSummary } from "./types/goal";
+import type { StudySession } from "./types/study";
 
 import "./App.css";
 import "./App.polish.css";
@@ -267,11 +268,6 @@ function getPercentage(value: number, total: number) {
   return Math.min(100, Math.max(0, Math.round((value / total) * 100)));
 }
 
-function pctChange(current: number, previous: number) {
-  if (previous <= 0) return null;
-  return Math.round(((current - previous) / previous) * 100);
-}
-
 function getGreeting() {
   const hour = new Date().getHours();
   if (hour < 12) return "Bom dia";
@@ -367,47 +363,6 @@ function buildDailyTotals(
   return keys.map((k) => totals.get(k) ?? 0);
 }
 
-function buildMonthly(transactions: FinanceTransaction[], months = 6): BarDatum[] {
-  const now = new Date();
-
-  const buckets = Array.from({ length: months }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1);
-    return {
-      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
-      label: d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
-      a: 0,
-      b: 0,
-    };
-  });
-
-  for (const t of transactions) {
-    const bucket = buckets.find((b) => t.transaction_date.startsWith(b.key));
-    if (!bucket) continue;
-
-    if (t.transaction_type === "income") bucket.a += Number(t.amount);
-    else bucket.b += Number(t.amount);
-  }
-
-  return buckets.map(({ label, a, b }) => ({ label, a, b }));
-}
-
-function buildCategories(transactions: FinanceTransaction[], monthPrefix: string) {
-  const map = new Map<string, number>();
-
-  for (const t of transactions) {
-    if (t.transaction_type !== "expense") continue;
-    if (!t.transaction_date.startsWith(monthPrefix)) continue;
-
-    const name = t.category || "Sem categoria";
-    map.set(name, (map.get(name) ?? 0) + Number(t.amount));
-  }
-
-  return [...map.entries()]
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 5);
-}
-
 /* =========================================================
    Identidade visual
 ========================================================= */
@@ -416,33 +371,8 @@ function buildCategories(transactions: FinanceTransaction[], monthPrefix: string
 function LogoMark({ size = 36 }: { size?: number }) {
   return (
     <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true" className="logo-mark">
-      <defs>
-        <linearGradient id="vk-bg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2b2720" />
-          <stop offset="1" stopColor="#12100c" />
-        </linearGradient>
-        <linearGradient id="vk-face" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--bronze-hi)" }} />
-          <stop offset="1" style={{ stopColor: "var(--bronze)" }} />
-        </linearGradient>
-        <linearGradient id="vk-face-2" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--bronze)" }} />
-          <stop offset="1" style={{ stopColor: "var(--bronze-lo)" }} />
-        </linearGradient>
-        <linearGradient id="vk-gloss" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".16" />
-          <stop offset=".5" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
-      <rect x="0.5" y="0.5" width="39" height="39" rx="11" fill="url(#vk-bg)" />
-      <rect x="0.5" y="0.5" width="39" height="39" rx="11" fill="url(#vk-gloss)" />
-      <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="10.75" fill="none" stroke="#fff" strokeOpacity=".12" strokeWidth="1" />
-
-      <g strokeLinejoin="round" strokeWidth="1.6">
-        <path d="M9.5 11H15.7L20 19.8V31Z" fill="url(#vk-face)" stroke="url(#vk-face)" />
-        <path d="M30.5 11H24.3L20 19.8V31Z" fill="url(#vk-face-2)" stroke="url(#vk-face-2)" />
-      </g>
+      <path d="M4 8h8.5L21 26l-4.2 8H15z" fill="var(--bronze-hi)" />
+      <path d="M28 8h8L23 34h-5.7z" fill="var(--bronze)" />
     </svg>
   );
 }
@@ -451,7 +381,7 @@ function Brand({ onClick }: { onClick: () => void }) {
   return (
     <button className="vyko-brand" onClick={onClick} aria-label="Ir para o Dashboard">
       <LogoMark size={34} />
-      <span className="brand-name">Vyko</span>
+      <span className="brand-name">VYKO</span>
     </button>
   );
 }
@@ -801,34 +731,27 @@ type KpiProps = {
   hint: string;
   icon: ReactNode;
   onOpen: () => void;
-  trend?: { pct: number; goodWhenUp: boolean } | null;
   children?: ReactNode;
 };
 
-function Kpi({ label, value, hint, icon, onOpen, trend, children }: KpiProps) {
-  const isGood = trend ? (trend.pct >= 0) === trend.goodWhenUp : true;
+function Kpi({ label, value, hint, icon, onOpen, children }: KpiProps) {
 
   return (
-    <Surface className="card kpi span-3">
+    <Surface className="card kpi">
       <div className="card-head">
         <span className="label">{label}</span>
-        <span className="tile">{icon}</span>
+        <span className="tile" aria-hidden="true">{icon}</span>
       </div>
 
       <div className="kpi-main">
         <strong className="kpi-value">{value}</strong>
-        {trend && (
-          <span className={`trend ${isGood ? "good" : "bad"}`} title="Variação em relação ao mês anterior">
-            {trend.pct >= 0 ? "▲" : "▼"} {Math.abs(trend.pct)}%
-          </span>
-        )}
       </div>
       <span className="sub">{hint}</span>
 
       <div className="kpi-visual">{children}</div>
 
       <button className="kpi-open" onClick={onOpen} aria-label={`Abrir ${label}`}>
-        Ver detalhes <ArrowUpRight size={14} />
+        <ArrowUpRight size={16} aria-hidden="true" />
       </button>
     </Surface>
   );
@@ -849,7 +772,13 @@ function Empty({ title, text, action }: { title: string; text: string; action?: 
 ========================================================= */
 
 function App() {
-  const [activePage, setActivePage] = useState("Dashboard");
+  const [{ activePage, openTransaction }, setNavigation] = useState({
+    activePage: "Dashboard",
+    openTransaction: false,
+  });
+  const setActivePage = useCallback((page: string) => {
+    setNavigation({ activePage: page, openTransaction: false });
+  }, []);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -864,8 +793,11 @@ function App() {
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
   const [habitSummary, setHabitSummary] = useState<HabitSummary>(emptyHabitSummary);
   const [studySummary, setStudySummary] = useState<StudySummary>(emptyStudySummary);
+  const [summaryRevision, setSummaryRevision] = useState(0);
   const [taskSummary, setTaskSummary] = useState<TaskSummary>(emptyTaskSummary);
   const [goalSummary, setGoalSummary] = useState<GoalSummary>(emptyGoalSummary);
+  const [dashboardGoals, setDashboardGoals] = useState<Goal[] | null>(null);
+  const [dashboardSessions, setDashboardSessions] = useState<StudySession[] | null>(null);
 
   const [financeLoading, setFinanceLoading] = useState(false);
   const [financeError, setFinanceError] = useState("");
@@ -991,10 +923,26 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activePage, isAuthenticated]);
+  }, [activePage, isAuthenticated, summaryRevision]);
+
+  useEffect(() => {
+    if (!isAuthenticated || activePage !== "Dashboard") return;
+    let cancelled = false;
+    const days = lastDaysKeys(7);
+
+    void Promise.allSettled([
+      goalService.getGoals(),
+      studyService.getSessions(undefined, days[0], days[days.length - 1]),
+    ]).then(([goals, sessions]) => {
+      if (cancelled) return;
+      setDashboardGoals(goals.status === "fulfilled" ? goals.value : null);
+      setDashboardSessions(sessions.status === "fulfilled" ? sessions.value : null);
+    });
+
+    return () => { cancelled = true; };
+  }, [activePage, isAuthenticated, user?.id]);
 
   const currentBalance = Number(balanceSummary.balance);
-  const monthPrefix = getCurrentMonthRange().startDate.slice(0, 7);
   const hasTransactions = transactions.length > 0;
 
   const balanceSeries = useMemo(
@@ -1003,12 +951,6 @@ function App() {
   );
   const incomeSpark = useMemo(() => buildDailyTotals(transactions, "income"), [transactions]);
   const expenseSpark = useMemo(() => buildDailyTotals(transactions, "expense"), [transactions]);
-  const monthly = useMemo(() => buildMonthly(transactions), [transactions]);
-  const categories = useMemo(
-    () => buildCategories(transactions, monthPrefix),
-    [transactions, monthPrefix]
-  );
-
   if (isLoading) {
     return (
       <div className="app-loading">
@@ -1028,24 +970,26 @@ function App() {
   const tagline = prefs.tagline.trim();
   const firstName = displayName.split(" ")[0] || "por aqui";
   const todayLabel = getCurrentDateLabel();
+  const today = new Date();
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
   const now = new Date();
 
   const habitCompletionRate = getPercentage(habitSummary.completed_today, habitSummary.active);
   const monthlyIncome = Number(monthlySummary.total_income);
   const monthlyExpenses = Number(monthlySummary.total_expenses);
   const monthlyResult = monthlyIncome - monthlyExpenses;
-  const goalProgress = Math.min(100, Math.max(0, Math.round(goalSummary.average_progress)));
+  const focusGoal = dashboardGoals?.filter((goal) => goal.status === "in_progress" || goal.status === "pending")
+    .sort((a, b) => (a.target_date ?? "9999").localeCompare(b.target_date ?? "9999") || b.progress - a.progress)[0];
 
   const balanceDelta =
     balanceSeries.length > 1 ? balanceSeries[balanceSeries.length - 1].value - balanceSeries[0].value : 0;
 
-  const categoryMax = Math.max(1, ...categories.map((c) => c.value));
-  const studyMax = Math.max(1, studySummary.month_minutes, studySummary.week_minutes, studySummary.today_minutes);
+  const studyDays = lastDaysKeys(7).map((date) => ({
+    date,
+    minutes: dashboardSessions?.reduce((total, session) => total + (session.study_date === date ? session.duration_minutes : 0), 0) ?? 0,
+  }));
+  const studyMax = Math.max(1, ...studyDays.map((day) => day.minutes));
 
-  const currentMonth = monthly[monthly.length - 1];
-  const previousMonth = monthly[monthly.length - 2];
-  const incomeTrend = hasTransactions ? pctChange(currentMonth?.a ?? 0, previousMonth?.a ?? 0) : null;
-  const expenseTrend = hasTransactions ? pctChange(currentMonth?.b ?? 0, previousMonth?.b ?? 0) : null;
 
   const taskSegments = [
     { label: "Concluídas", value: taskSummary.completed, color: "#9bb38a" },
@@ -1058,9 +1002,6 @@ function App() {
   if (monthlyIncome > 0) {
     const rate = Math.round((monthlyResult / monthlyIncome) * 100);
     insights.push({ tone: rate >= 0 ? "pos" : "neg", text: `Poupança do mês: ${rate}%` });
-  }
-  if (categories[0]) {
-    insights.push({ tone: "neutral", text: `Maior gasto: ${categories[0].name}` });
   }
   if (habitSummary.active > 0) {
     insights.push({
@@ -1076,16 +1017,17 @@ function App() {
   }
 
   const openFinance = () => setActivePage("Finanças");
+  const openNewTransaction = () => setNavigation({ activePage: "Finanças", openTransaction: true });
 
   const renderDashboard = () => (
     <div className="dashboard">
       {/* CABEÇALHO */}
-      <header className="page-head">
+      <header className="page-head dashboard-greeting">
         <div>
-          <h1>
-            {getGreeting()}, {firstName}
-          </h1>
           <p className="page-sub">{todayLabel}</p>
+          <h1>
+            {getGreeting()}, <span>{firstName}</span>
+          </h1>
 
           {insights.length > 0 && (
             <ul className="pills" aria-label="Destaques de hoje">
@@ -1100,10 +1042,11 @@ function App() {
         </div>
 
         <div className="page-actions">
+          <a className="btn btn-ghost" href="#attention-title">Ver prioridades <ArrowDownLeft size={16} aria-hidden="true" /></a>
           <button className="btn btn-ghost" onClick={() => setActivePage("Calendário")}>
             <CalendarDays size={16} /> Calendário
           </button>
-          <button className="btn btn-primary" onClick={openFinance}>
+          <button className="btn btn-primary" onClick={openNewTransaction}>
             <Plus size={16} /> Nova movimentação
           </button>
         </div>
@@ -1115,87 +1058,16 @@ function App() {
         </p>
       )}
 
-      <div className="bento">
-        {/* SALDO + EVOLUÇÃO */}
-        <Surface className="card hero span-8">
-          <div className="card-head">
-            <div>
-              <span className="label">Saldo disponível</span>
+      <TodayAttention
+        key={`${user?.id}:${toKey(today)}`}
+        today={toKey(today)}
+        tomorrow={toKey(tomorrow)}
+        userId={String(user?.id)}
+        onNavigate={setActivePage}
+        onComplete={() => setSummaryRevision((revision) => revision + 1)}
+      />
 
-              <div className="hero-value">
-                <strong>{financeLoading ? "—" : formatCurrency(balanceSummary.balance)}</strong>
-
-                {balanceSeries.length > 1 && (
-                  <span className={`delta ${balanceDelta >= 0 ? "pos" : "neg"}`}>
-                    {balanceDelta >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-                    {formatSigned(balanceDelta)}
-                  </span>
-                )}
-              </div>
-
-              <span className="sub">Evolução nos últimos {range} dias</span>
-            </div>
-
-            <div className="head-tools">
-              <div className="segmented" role="group" aria-label="Período do gráfico">
-                {([7, 30, 90] as const).map((d) => (
-                  <button key={d} aria-pressed={range === d} onClick={() => setRange(d)}>
-                    {d} dias
-                  </button>
-                ))}
-              </div>
-              <button className="link" onClick={openFinance}>
-                Abrir finanças <ArrowUpRight size={15} />
-              </button>
-            </div>
-          </div>
-
-          <AreaChart data={balanceSeries} format={formatCurrency} height={230} />
-        </Surface>
-
-        {/* SEU DIA */}
-        <Surface className="card today span-4">
-          <div className="card-head">
-            <div>
-              <h3 className="card-title">Seu dia</h3>
-              <p className="sub">Consistência de hoje</p>
-            </div>
-
-            <button
-              className="icon-btn"
-              aria-label="Abrir produtividade"
-              onClick={() => setActivePage("Produtividade")}
-            >
-              <ArrowUpRight size={16} />
-            </button>
-          </div>
-
-          <div className="today-body">
-            <Ring value={habitCompletionRate} label="dos hábitos" />
-
-            <div className="today-stats">
-              <div>
-                <strong>{taskSummary.completed}</strong>
-                <span>tarefas concluídas</span>
-              </div>
-              <div>
-                <strong>{taskSummary.pending}</strong>
-                <span>pendentes</span>
-              </div>
-              <div>
-                <strong className={taskSummary.overdue > 0 ? "neg-text" : ""}>
-                  {taskSummary.overdue}
-                </strong>
-                <span>atrasadas</span>
-              </div>
-            </div>
-          </div>
-
-          <p className="today-foot">
-            {habitSummary.completed_today} de {habitSummary.active} hábitos concluídos hoje
-          </p>
-        </Surface>
-
+      <section className="dashboard-metrics" aria-label="Indicadores principais">
         {/* INDICADORES */}
         <Kpi
           label="Receitas do mês"
@@ -1203,7 +1075,6 @@ function App() {
           hint="Tendência de 14 dias"
           icon={<ArrowDownLeft size={17} />}
           onOpen={openFinance}
-          trend={incomeTrend === null ? null : { pct: incomeTrend, goodWhenUp: true }}
         >
           <Sparkline values={incomeSpark} color="#9bb38a" />
         </Kpi>
@@ -1214,7 +1085,6 @@ function App() {
           hint="Tendência de 14 dias"
           icon={<ArrowUpRight size={17} />}
           onOpen={openFinance}
-          trend={expenseTrend === null ? null : { pct: expenseTrend, goodWhenUp: false }}
         >
           <Sparkline values={expenseSpark} color="#d9876f" />
         </Kpi>
@@ -1248,125 +1118,102 @@ function App() {
             ))}
           </div>
         </Kpi>
+      </section>
 
-        {/* FLUXO MENSAL */}
-        <Surface className="card span-7">
+      <div className="bento">
+        {/* SALDO + EVOLUÇÃO */}
+        <Surface className="card hero span-12">
           <div className="card-head">
             <div>
-              <h3 className="card-title">Fluxo mensal</h3>
-              <p className="sub">Receitas e despesas dos últimos 6 meses</p>
+              <span className="label">Saldo disponível</span>
+
+              <div className="hero-value">
+                <strong>{financeLoading ? "—" : formatCurrency(balanceSummary.balance)}</strong>
+
+                {balanceSeries.length > 1 && (
+                  <span className={`delta ${balanceDelta >= 0 ? "pos" : "neg"}`}>
+                    {balanceDelta >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                    {formatSigned(balanceDelta)}
+                  </span>
+                )}
+              </div>
+
+              <span className="sub">Evolução nos últimos {range} dias</span>
             </div>
 
-            <div className="legend">
-              <span>
-                <i className="dot inc" />
-                Receitas
-              </span>
-              <span>
-                <i className="dot exp" />
-                Despesas
-              </span>
+            <div className="head-tools">
+              <div className="segmented" role="group" aria-label="Período do gráfico">
+                {([7, 30, 90] as const).map((d) => (
+                  <button key={d} aria-pressed={range === d} onClick={() => setRange(d)}>
+                    {d} dias
+                  </button>
+                ))}
+              </div>
+              <button className="link" onClick={openFinance}>
+                Abrir finanças <ArrowUpRight size={15} />
+              </button>
             </div>
           </div>
 
-          {hasTransactions ? (
-            <GroupedBars data={monthly} format={formatCurrency} aLabel="Receitas" bLabel="Despesas" />
-          ) : (
-            <Empty
-              title="Sem dados para o gráfico"
-              text="Registre suas primeiras movimentações para acompanhar o fluxo mês a mês."
-            />
+          <AreaChart data={balanceSeries} format={formatCurrency} height={230} />
+          {balanceSeries.length > 1 && (
+            <div className="card-foot balance-comparison">
+              <div><span>Saldo no início do período</span><strong>{formatCurrency(balanceSeries[0].value)}</strong></div>
+              <div><span>Saldo no fim do período</span><strong>{formatCurrency(balanceSeries[balanceSeries.length - 1].value)}</strong></div>
+            </div>
           )}
-
-          <div className="card-foot">
-            <span>Resultado do mês</span>
-            <strong className={monthlyResult >= 0 ? "pos-text" : "neg-text"}>
-              {financeLoading ? "—" : formatSigned(monthlyResult)}
-            </strong>
-          </div>
+          <div className="card-foot dashboard-month-result"><span>Resultado do mês <small>Receitas menos despesas</small></span><strong className={monthlyResult < 0 ? "neg-text" : "pos-text"}>{financeLoading ? "—" : formatSigned(monthlyResult)}</strong></div>
         </Surface>
 
-        {/* CATEGORIAS */}
-        <Surface className="card span-5">
+        <Surface as="section" className="card dashboard-tasks-card" aria-labelledby="dashboard-tasks-title">
           <div className="card-head">
             <div>
-              <h3 className="card-title">Despesas por categoria</h3>
-              <p className="sub">Onde seu dinheiro foi neste mês</p>
+              <h3 className="card-title" id="dashboard-tasks-title">Tarefas</h3>
+              <p className="sub">Distribuição por status</p>
             </div>
-          </div>
-
-          {categories.length === 0 ? (
-            <Empty title="Nenhuma despesa neste mês" text="As categorias aparecem aqui assim que você registrar gastos." />
-          ) : (
-            <ul className="rank">
-              {categories.map((c) => (
-                <li key={c.name}>
-                  <div className="rank-row">
-                    <span>{c.name}</span>
-                    <strong>{formatCurrency(c.value)}</strong>
-                  </div>
-                  <div className="meter">
-                    <i style={{ width: `${(c.value / categoryMax) * 100}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Surface>
-
-        {/* TAREFAS */}
-        <Surface className="card span-4">
-          <div className="card-head">
-            <div>
-              <h3 className="card-title">Tarefas</h3>
-              <p className="sub">Distribuição atual</p>
-            </div>
-            <button
-              className="icon-btn"
-              aria-label="Abrir produtividade"
-              onClick={() => setActivePage("Produtividade")}
-            >
-              <ArrowUpRight size={16} />
+            <button type="button" className="icon-btn" aria-label="Abrir tarefas" onClick={() => setActivePage("Produtividade")}>
+              <ArrowUpRight size={16} aria-hidden="true" />
             </button>
           </div>
-
           <Donut segments={taskSegments} centerLabel="no total" />
+          <div className="card-foot">
+            <span>Prazos vencidos</span>
+            <strong className={taskSummary.overdue > 0 ? "neg-text" : undefined}>{taskSummary.overdue}</strong>
+          </div>
         </Surface>
 
         {/* METAS */}
-        <Surface className="card span-4">
+        <Surface className="card dashboard-goals-card">
           <div className="card-head">
             <div>
               <h3 className="card-title">Metas</h3>
-              <p className="sub">Progresso médio dos objetivos</p>
+              <p className="sub">Objetivo em destaque</p>
             </div>
             <button className="icon-btn" aria-label="Abrir metas" onClick={() => setActivePage("Metas")}>
               <ArrowUpRight size={16} />
             </button>
           </div>
 
-          <div className="goal-body">
-            <Ring value={goalProgress} size={140} label="média" />
-
-            <ul className="stat-list">
-              <li>
-                <span>Em andamento</span>
-                <strong>{goalSummary.in_progress}</strong>
-              </li>
-              <li>
-                <span>Concluídas</span>
-                <strong>{goalSummary.completed}</strong>
-              </li>
-              <li>
-                <span>Atrasadas</span>
-                <strong className={goalSummary.overdue > 0 ? "neg-text" : ""}>{goalSummary.overdue}</strong>
-              </li>
-            </ul>
+          {focusGoal ? (
+            <div className="dashboard-goal">
+              <Ring value={focusGoal.progress} size={112} label="concluído" />
+              <div>
+                <span className="sub">Categoria · {focusGoal.category}</span>
+                <strong>{focusGoal.title}</strong>
+                <span className="sub">{focusGoal.target_date ? "Prazo " + formatShortDate(focusGoal.target_date) : "Sem prazo definido"}</span>
+              </div>
+            </div>
+          ) : (
+            <p className="sub dashboard-card-note">{dashboardGoals ? "Nenhuma meta aberta no momento." : "A meta em destaque aparece aqui quando os dados estiverem disponíveis."}</p>
+          )}
+          <div className="card-foot">
+            <span>{goalSummary.completed} {goalSummary.completed === 1 ? "concluída" : "concluídas"}</span>
+            <strong className={goalSummary.overdue > 0 ? "neg-text" : undefined}>{goalSummary.overdue} {goalSummary.overdue === 1 ? "atrasada" : "atrasadas"}</strong>
           </div>
         </Surface>
 
         {/* ESTUDOS */}
-        <Surface className="card span-4">
+        <Surface className="card span-12">
           <div className="card-head">
             <div>
               <h3 className="card-title">Estudos</h3>
@@ -1377,27 +1224,27 @@ function App() {
             </button>
           </div>
 
-          <ul className="rank">
-            {[
-              { label: "Hoje", value: studySummary.today_minutes },
-              { label: "Esta semana", value: studySummary.week_minutes },
-              { label: "Este mês", value: studySummary.month_minutes },
-            ].map((row) => (
-              <li key={row.label}>
-                <div className="rank-row">
-                  <span>{row.label}</span>
-                  <strong>{formatStudyTime(row.value)}</strong>
-                </div>
-                <div className="meter">
-                  <i style={{ width: `${(row.value / studyMax) * 100}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
-
+          {dashboardSessions && (
+            <div className="dashboard-study">
+              <div className="dashboard-study-total">
+                <strong>{formatStudyTime(studyDays.reduce((total, day) => total + day.minutes, 0))}</strong>
+                <span className="sub">nos últimos 7 dias</span>
+              </div>
+              <ul className="dashboard-study-bars" aria-label="Tempo estudado por dia">
+                {studyDays.map(({ date, minutes }) => (
+                  <li key={date}>
+                    <span className="dashboard-study-duration">{minutes > 0 ? formatStudyTime(minutes) : "—"}</span>
+                    <div className="dashboard-study-track" aria-hidden="true"><i style={{ height: (minutes / studyMax) * 100 + "%" }} /></div>
+                    <time dateTime={date}>{formatShortDate(date)}</time>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {!dashboardSessions && <p className="sub dashboard-card-note">O histórico diário aparece aqui quando os dados estiverem disponíveis.</p>}
           <div className="card-foot">
-            <span>{studySummary.total_sessions} sessões</span>
-            <strong>{studySummary.subjects_count} matérias</strong>
+            <span>{studySummary.total_sessions} {studySummary.total_sessions === 1 ? "sessão registrada" : "sessões registradas"}</span>
+            <strong>{studySummary.subjects_count} {studySummary.subjects_count === 1 ? "matéria" : "matérias"}</strong>
           </div>
         </Surface>
 
@@ -1487,10 +1334,11 @@ function App() {
               <button
                 key={item.label}
                 className={`vyko-nav-item ${isActive ? "active" : ""}`}
+                aria-label={badge > 0 ? `${item.label}, ${badge} tarefas pendentes` : item.label}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => setActivePage(item.label)}
               >
-                <Icon size={18} strokeWidth={1.7} />
+                <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
                 <span>{item.label}</span>
                 {badge > 0 && <em className="nav-badge">{badge > 99 ? "99+" : badge}</em>}
               </button>
@@ -1526,7 +1374,7 @@ function App() {
       <div className="vyko-workspace">
         <header className="vyko-topbar">
           <div className="workspace-breadcrumb">
-            <span>Workspace</span>
+            <span>Espaço de trabalho</span>
             <ChevronRight size={14} />
             <strong>{activePage}</strong>
           </div>
@@ -1563,7 +1411,7 @@ function App() {
           ) : activePage === "Calendário" ? (
             <Calendar />
           ) : activePage === "Finanças" ? (
-            <Finance />
+            <Finance startWithTransactionForm={openTransaction} />
           ) : activePage === "Estudos" ? (
             <Studies />
           ) : activePage === "Metas" ? (

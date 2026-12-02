@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { ElementType, HTMLAttributes, MouseEvent, ReactNode } from "react";
+import type { ElementType, HTMLAttributes, MouseEvent, PointerEvent, ReactNode } from "react";
 
 /* =========================================================
    Surface — cartão com brilho que acompanha o mouse
@@ -109,35 +109,58 @@ export function AreaChart({ data, format, height = 230 }: AreaChartProps) {
   const line = smoothPath(points);
   const area = `${line} L${AW},${AH} L0,${AH} Z`;
 
-  const shown = active ?? last;
+  const shown = active === null ? last : Math.min(active, last);
   const frac = shown / last;
   const edge = frac < 0.12 ? "start" : frac > 0.88 ? "end" : "mid";
 
-  function handleMove(event: MouseEvent<HTMLDivElement>) {
+  function inspectPoint(event: PointerEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     const ratio = (event.clientX - rect.left) / rect.width;
     setActive(Math.min(last, Math.max(0, Math.round(ratio * last))));
   }
 
   return (
-    <div className="chart-wrap">
+    <div className="chart-wrap chart-with-scale">
+      <div className="chart-scale" aria-hidden="true">
+        {[0.25, 0.5, 0.75].map((fraction) => (
+          <span key={fraction} style={{ top: `${fraction * 100}%` }}>
+            {format(hi - ((AH * fraction - 8) / (AH - 16)) * (hi - lo))}
+          </span>
+        ))}
+      </div>
       <div
         className="chart"
         style={{ height }}
-        onMouseMove={handleMove}
-        onMouseLeave={() => setActive(null)}
+        onPointerMove={(event) => { if (event.pointerType === "mouse") inspectPoint(event); }}
+        onPointerDown={inspectPoint}
+        onPointerLeave={(event) => { if (event.pointerType === "mouse") setActive(null); }}
+        tabIndex={0}
+        role="slider"
+        aria-label="Consultar saldo por data"
+        aria-valuemin={1}
+        aria-valuemax={data.length}
+        aria-valuenow={shown + 1}
+        aria-valuetext={`${data[shown].label}: ${format(data[shown].value)}`}
+        onBlur={() => setActive(null)}
+        onKeyDown={(event) => {
+          const positions: Record<string, number> = { ArrowLeft: shown - 1, ArrowDown: shown - 1, ArrowRight: shown + 1, ArrowUp: shown + 1, Home: 0, End: last };
+          const next = positions[event.key];
+          if (next === undefined || typeof next !== "number") return;
+          event.preventDefault();
+          setActive(Math.max(0, Math.min(last, next)));
+        }}
       >
         <svg viewBox={`0 0 ${AW} ${AH}`} preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}f`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#c58b57" stopOpacity=".34" />
-              <stop offset=".6" stopColor="#c58b57" stopOpacity=".07" />
-              <stop offset="1" stopColor="#c58b57" stopOpacity="0" />
+              <stop offset="0" stopColor="var(--chart-fill, #c58b57)" stopOpacity=".48" />
+              <stop offset=".55" stopColor="var(--chart-fill, #c58b57)" stopOpacity=".15" />
+              <stop offset="1" stopColor="var(--chart-fill, #c58b57)" stopOpacity="0" />
             </linearGradient>
             <linearGradient id={`${uid}s`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#9ba0a7" />
-              <stop offset=".55" stopColor="#ecd0a8" />
-              <stop offset="1" stopColor="#c58b57" />
+              <stop offset="0" stopColor="var(--bronze-lo, #86623f)" />
+              <stop offset=".55" stopColor="var(--bronze, #b98d5b)" />
+              <stop offset="1" stopColor="var(--bronze-hi, #d9c19a)" />
             </linearGradient>
           </defs>
 
@@ -158,7 +181,7 @@ export function AreaChart({ data, format, height = 230 }: AreaChartProps) {
             d={line}
             fill="none"
             stroke={`url(#${uid}s)`}
-            strokeWidth="2.4"
+            strokeWidth="2.8"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
@@ -244,7 +267,11 @@ export function Sparkline({ values, color }: { values: number[]; color: string }
 export type Segment = { label: string; value: number; color: string };
 
 export function Donut({ segments, centerLabel }: { segments: Segment[]; centerLabel: string }) {
+  const uid = useSafeId();
   const [hover, setHover] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const current = hover ?? selected;
+  const activeSegment = current === null ? undefined : segments[current];
 
   const total = segments.reduce((sum, s) => sum + s.value, 0);
   const R = 52;
@@ -257,6 +284,15 @@ export function Donut({ segments, centerLabel }: { segments: Segment[]; centerLa
     <div className="donut-block">
       <div className="donut">
         <svg viewBox="0 0 140 140" aria-hidden="true">
+          <defs>
+            {segments.map((segment, index) => (
+              <linearGradient key={segment.label} id={`${uid}-segment-${index}`} x2="1" y2="1">
+                <stop offset="0" style={{ stopColor: `color-mix(in srgb, ${segment.color} 68%, white)` }} />
+                <stop offset=".52" stopColor={segment.color} />
+                <stop offset="1" style={{ stopColor: `color-mix(in srgb, ${segment.color} 65%, black)` }} />
+              </linearGradient>
+            ))}
+          </defs>
           <circle cx="70" cy="70" r={R} className="donut-track" />
 
           {total > 0 &&
@@ -272,13 +308,13 @@ export function Donut({ segments, centerLabel }: { segments: Segment[]; centerLa
                   cy="70"
                   r={R}
                   fill="none"
-                  stroke={s.color}
-                  strokeWidth={hover === i ? 17 : 12}
+                  stroke={`url(#${uid}-segment-${i})`}
+                  strokeWidth={current === i ? 16 : 13}
                   strokeDasharray={`${dash} ${C - dash}`}
                   strokeDashoffset={-offset}
                   transform="rotate(-90 70 70)"
                   className="donut-seg"
-                  style={{ opacity: hover === null || hover === i ? 1 : 0.3 }}
+                  style={{ opacity: current === null || current === i ? 1 : 0.35 }}
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}
                 />
@@ -290,8 +326,8 @@ export function Donut({ segments, centerLabel }: { segments: Segment[]; centerLa
         </svg>
 
         <div className="donut-center">
-          <strong>{hover !== null ? segments[hover].value : total}</strong>
-          <span>{hover !== null ? segments[hover].label : centerLabel}</span>
+          <strong>{activeSegment?.value ?? total}</strong>
+          <span>{activeSegment?.label ?? centerLabel}</span>
         </div>
       </div>
 
@@ -299,13 +335,15 @@ export function Donut({ segments, centerLabel }: { segments: Segment[]; centerLa
         {segments.map((s, i) => (
           <li
             key={s.label}
-            className={hover === i ? "on" : ""}
+            className={current === i ? "on" : ""}
             onMouseEnter={() => setHover(i)}
             onMouseLeave={() => setHover(null)}
           >
-            <i style={{ background: s.color }} />
-            <span>{s.label}</span>
-            <strong>{s.value}</strong>
+            <button type="button" aria-pressed={selected === i} onClick={() => setSelected((value) => value === i ? null : i)}>
+              <i style={{ background: s.color }} />
+              <span>{s.label}</span>
+              <strong>{s.value}</strong>
+            </button>
           </li>
         ))}
       </ul>
@@ -328,9 +366,9 @@ export function Ring({ value, size = 132, label }: { value: number; size?: numbe
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <defs>
           <linearGradient id={uid} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#ecd0a8" />
-            <stop offset=".55" stopColor="#c58b57" />
-            <stop offset="1" stopColor="#8a5a36" />
+            <stop offset="0" stopColor="var(--bronze-hi, #ecd0a8)" />
+            <stop offset=".48" stopColor="var(--bronze, #c58b57)" />
+            <stop offset="1" stopColor="var(--bronze-lo, #8a5a36)" />
           </linearGradient>
         </defs>
         <circle cx="60" cy="60" r={R} className="ring-track" />

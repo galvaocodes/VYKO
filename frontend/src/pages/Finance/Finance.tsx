@@ -63,13 +63,13 @@ function todayValue() {
   return new Date().toLocaleDateString("en-CA");
 }
 
-export default function Finance() {
+export default function Finance({ startWithTransactionForm = false }: { startWithTransactionForm?: boolean } = {}) {
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
   const [summary, setSummary] = useState<FinanceSummary>(emptySummary);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(startWithTransactionForm);
   const [filter, setFilter] = useState<Filter>("all");
 
   const [description, setDescription] = useState("");
