@@ -2,6 +2,15 @@
 const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8000";
 
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -26,7 +35,7 @@ async function request<T>(
 
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new Error(error?.detail || "Erro na comunicação com o servidor.");
+    throw new ApiError(error?.detail || "Erro na comunicação com o servidor.", response.status);
   }
 
   if (response.status === 204) {
@@ -37,7 +46,7 @@ async function request<T>(
 }
 
 export const api = {
-  get: <T>(endpoint: string) => request<T>(endpoint),
+  get: <T>(endpoint: string, signal?: AbortSignal) => request<T>(endpoint, { signal }),
 
   post: <T>(endpoint: string, data: unknown) =>
     request<T>("/" + endpoint.replace(/^\/+/, ""), {

@@ -106,7 +106,7 @@ function dueKey(task: Task) {
    Página
 ========================================================= */
 
-function Productivity() {
+function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boolean }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -120,9 +120,9 @@ function Productivity() {
   const [quickPriority, setQuickPriority] = useState<TaskPriority>("medium");
   const [quickDate, setQuickDate] = useState("");
 
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(startWithTaskForm);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [form, setForm] = useState<TaskCreate>(emptyForm);
+  const [form, setForm] = useState<TaskCreate>(() => startWithTaskForm ? { ...emptyForm, due_date: keyOf(new Date()) } : emptyForm);
   const [formStatus, setFormStatus] = useState<TaskStatus>("pending");
 
   const todayKey = keyOf(new Date());

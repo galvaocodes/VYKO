@@ -24,10 +24,11 @@ type Props = {
   tomorrow: string;
   userId: string;
   onNavigate: (page: string) => void;
+  onCreateTask: () => void;
   onComplete: () => void;
 };
 
-export default function TodayAttention({ today, tomorrow, userId, onNavigate, onComplete }: Props) {
+export default function TodayAttention({ today, tomorrow, userId, onNavigate, onCreateTask, onComplete }: Props) {
   const planKey = `vyko_day_plan:${userId}`;
   const [plans, setPlans] = useState(() => readPlans(planKey));
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -132,7 +133,13 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
         <div className="attention-current">
           {loading && <p className="sub" role="status">Carregando suas prioridades…</p>}
           {loadError && <p className="sub" role="status">Não foi possível carregar todos os itens de hoje.</p>}
-          {!loading && !loadError && due.length + habits.length === 0 && <p className="sub">Você está em dia com suas tarefas e hábitos.</p>}
+          {!loading && !loadError && due.length + habits.length === 0 && (
+            <div className="attention-empty">
+              <span className="attention-empty-icon"><Check size={20} aria-hidden="true" /></span>
+              <div><strong>Nada pendente para hoje</strong><p className="sub">Planeje o próximo passo ou acompanhe um hábito.</p></div>
+              <button type="button" className="btn btn-primary" onClick={onCreateTask}>Nova tarefa</button>
+            </div>
+          )}
           <ul className="attention-list">
             {due.slice(0, 3).map((task, index) => (
               <li key={task.id} className={index === 0 ? "attention-first" : undefined}>

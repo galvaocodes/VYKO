@@ -48,8 +48,8 @@ export const authService = {
     return this.getCurrentUser();
   },
 
-  async getCurrentUser(): Promise<User> {
-    return api.get<User>("/auth/me");
+  async getCurrentUser(signal = AbortSignal.timeout(12000)): Promise<User> {
+    return api.get<User>("/auth/me", signal);
   },
 
   logout(): void {

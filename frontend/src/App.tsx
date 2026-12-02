@@ -772,12 +772,12 @@ function Empty({ title, text, action }: { title: string; text: string; action?: 
 ========================================================= */
 
 function App() {
-  const [{ activePage, openTransaction }, setNavigation] = useState({
+  const [{ activePage, create }, setNavigation] = useState<{ activePage: string; create: "transaction" | "task" | null }>({
     activePage: "Dashboard",
-    openTransaction: false,
+    create: null,
   });
   const setActivePage = useCallback((page: string) => {
-    setNavigation({ activePage: page, openTransaction: false });
+    setNavigation({ activePage: page, create: null });
   }, []);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -802,7 +802,7 @@ function App() {
   const [financeLoading, setFinanceLoading] = useState(false);
   const [financeError, setFinanceError] = useState("");
 
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, sessionError, retrySession, logout } = useAuth();
 
   const updatePrefs = useCallback((patch: Partial<Prefs>) => {
     setPrefs((current) => ({ ...current, ...patch }));
@@ -955,8 +955,22 @@ function App() {
     return (
       <div className="app-loading">
         <LogoMark size={56} />
-        <p>Preparando seu espaço...</p>
+        <p role="status">Verificando sua sessão…</p>
       </div>
+    );
+  }
+
+  if (sessionError) {
+    return (
+      <main className="app-loading session-recovery">
+        <LogoMark size={48} />
+        <h1>Não conseguimos conectar ao VYKO</h1>
+        <p>O servidor demorou para responder ou está temporariamente indisponível.</p>
+        <div className="page-actions">
+          <button type="button" className="btn btn-primary" onClick={retrySession}>Tentar novamente</button>
+          <button type="button" className="btn btn-ghost" onClick={logout}>Voltar ao login</button>
+        </div>
+      </main>
     );
   }
 
@@ -1017,7 +1031,7 @@ function App() {
   }
 
   const openFinance = () => setActivePage("Finanças");
-  const openNewTransaction = () => setNavigation({ activePage: "Finanças", openTransaction: true });
+  const openNewTransaction = () => setNavigation({ activePage: "Finanças", create: "transaction" });
 
   const renderDashboard = () => (
     <div className="dashboard">
@@ -1064,6 +1078,7 @@ function App() {
         tomorrow={toKey(tomorrow)}
         userId={String(user?.id)}
         onNavigate={setActivePage}
+        onCreateTask={() => setNavigation({ activePage: "Produtividade", create: "task" })}
         onComplete={() => setSummaryRevision((revision) => revision + 1)}
       />
 
@@ -1411,7 +1426,7 @@ function App() {
           ) : activePage === "Calendário" ? (
             <Calendar />
           ) : activePage === "Finanças" ? (
-            <Finance startWithTransactionForm={openTransaction} />
+            <Finance startWithTransactionForm={create === "transaction"} />
           ) : activePage === "Estudos" ? (
             <Studies />
           ) : activePage === "Metas" ? (
@@ -1419,7 +1434,7 @@ function App() {
           ) : activePage === "Hábitos" ? (
             <Habits />
           ) : activePage === "Produtividade" ? (
-            <Productivity />
+            <Productivity startWithTaskForm={create === "task"} />
           ) : activePage === "Perfil" ? (
             <Profile />
           ) : activePage === "Configurações" ? (

@@ -11,11 +11,14 @@ import {
   authService,
   type User,
 } from "../services/authService";
+import { ApiError } from "../services/api";
 
 interface AuthContextData {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  sessionError: boolean;
+  retrySession: () => void;
   login: (email: string, password: string) => Promise<void>;
   register: (
     name: string,
@@ -36,8 +39,11 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionError, setSessionError] = useState(false);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
     async function loadUser() {
       const token = localStorage.getItem("vyko_access_token");
 
@@ -47,18 +53,31 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       try {
-        const currentUser = await authService.getCurrentUser();
-        setUser(currentUser);
-      } catch {
-        authService.logout();
-        setUser(null);
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+        const currentUser = await authService.getCurrentUser(signal);
+        if (!controller.signal.aborted) setUser(currentUser);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+          authService.logout();
+          setUser(null);
+        } else {
+          setSessionError(true);
+        }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     }
 
     loadUser();
-  }, []);
+    return () => controller.abort();
+  }, [sessionAttempt]);
+
+  function retrySession() {
+    setSessionError(false);
+    setIsLoading(true);
+    setSessionAttempt((attempt) => attempt + 1);
+  }
 
   async function login(email: string, password: string) {
     const authenticatedUser = await authService.login({
@@ -84,6 +103,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   function logout() {
     authService.logout();
     setUser(null);
+    setSessionError(false);
   }
 
   return (
@@ -92,6 +112,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         user,
         isAuthenticated: user !== null,
         isLoading,
+        sessionError,
+        retrySession,
         login,
         register,
         logout,
