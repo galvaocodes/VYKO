@@ -54,21 +54,15 @@ function GlobalSearch({
 }: GlobalSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) {
-      setQuery("");
-      return;
-    }
+    if (!isOpen) return;
 
     let cancelled = false;
 
     async function loadSearchData() {
-      setLoading(true);
-      setLoadError(false);
-
       const responses = await Promise.allSettled([
         taskService.getTasks(),
         goalService.getGoals(),

@@ -3,6 +3,13 @@
    ========================================= */
 
 .goals-page {
+  --bg-card: var(--panel);
+  --bg-main: var(--bg);
+  --border: var(--line-strong);
+  --text-primary: var(--ink);
+  --text-muted: var(--ink-2);
+  --accent: var(--bronze-hi);
+
   --goals-danger: #c58e7d;
   --goals-warning: #d4b36a;
   --goals-success: #8fb08a;
@@ -653,7 +660,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  --goal-dialog-gutter: clamp(12px, 3vw, 24px);
+  padding: var(--goal-dialog-gutter);
   background: rgba(0, 0, 0, 0.68);
   backdrop-filter: blur(5px);
 }
@@ -661,12 +669,14 @@
 .goal-modal {
   width: 100%;
   max-width: 520px;
-  max-height: 90vh;
+  max-height: 100%;
+  max-height: calc(100dvh - 2 * var(--goal-dialog-gutter));
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 27px;
   border: 1px solid var(--border);
   border-radius: 15px;
-  background: var(--bg-card);
+  background: var(--panel-2);
   box-shadow: 0 25px 80px rgba(0, 0, 0, 0.35);
 }
 

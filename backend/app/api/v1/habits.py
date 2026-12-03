@@ -1,3 +1,6 @@
+from datetime import date
+from sqlalchemy import delete
+from app.models.habit import HabitCompletion
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
@@ -125,3 +128,17 @@ def delete_habit(
 ):
     service = HabitService(db)
     service.delete_habit(habit_id, current_user.id)
+
+@router.delete("/{habit_id}/completions/{day}", status_code=status.HTTP_204_NO_CONTENT)
+def undo_completion(
+    habit_id: UUID,
+    day: date,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    HabitService(db).get_habit(habit_id, current_user.id)
+    db.execute(delete(HabitCompletion).where(
+        HabitCompletion.habit_id == habit_id,
+        HabitCompletion.completion_date == day,
+    ))
+    db.commit()

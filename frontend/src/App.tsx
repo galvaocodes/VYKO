@@ -15,7 +15,6 @@ import {
   ChevronRight,
   ChevronsUpDown,
   LogOut,
-  UserRound,
   Settings,
   TrendingUp,
   TrendingDown,
@@ -29,6 +28,7 @@ import {
 
 import { useAuth } from "./contexts/AuthContext";
 import TodayAttention from "./pages/Dashboard/TodayAttention";
+import Landing from "./pages/Landing/Landing";
 import Login from "./pages/Login/Login";
 import Profile from "./pages/Profile/Profile";
 import Finance from "./pages/Finance/Finance";
@@ -37,7 +37,7 @@ import Habits from "./pages/Habits/Habits";
 import Productivity from "./pages/Productivity/Productivity";
 import Studies from "./pages/Studies/Studies";
 import Calendar from "./pages/Calendar/Calendar";
-import SettingsPage from "./pages/Settings/Settings";
+import SettingsPage, { type SettingsSection, type SiteTheme } from "./pages/Settings/Settings";
 
 import GlobalSearch from "./components/GlobalSearch/GlobalSearch";
 import NotificationCenter from "./components/NotificationCenter/NotificationCenter";
@@ -50,6 +50,7 @@ import {
 } from "./components/Charts/Charts";
 import type { Point } from "./components/Charts/Charts";
 
+import { api } from "./services/api";
 import { financeService } from "./services/financeService";
 import habitService from "./services/habitService";
 import studyService from "./services/studyService";
@@ -495,9 +496,6 @@ function ProfileMenu({
           <button className="menu-item" role="menuitem" onClick={run(onCustomize)}>
             <Palette size={16} /> Personalizar perfil
           </button>
-          <button className="menu-item" role="menuitem" onClick={run(() => onNavigate("Perfil"))}>
-            <UserRound size={16} /> Meu perfil
-          </button>
           <button className="menu-item" role="menuitem" onClick={run(() => onNavigate("Configurações"))}>
             <Settings size={16} /> Configurações
           </button>
@@ -771,13 +769,37 @@ function Empty({ title, text, action }: { title: string; text: string; action?: 
    App
 ========================================================= */
 
+const quickActions = [
+  { page: "Produtividade", create: "task", label: "Nova tarefa", icon: ListTodo },
+  { page: "Hábitos", create: "habit", label: "Novo hábito", icon: Activity },
+  { page: "Finanças", create: "transaction", label: "Nova movimentação", icon: Wallet },
+  { page: "Estudos", create: "subject", label: "Nova matéria", icon: GraduationCap },
+  { page: "Metas", create: "goal", label: "Nova meta", icon: Target },
+] as const;
+
+type QuickAction = (typeof quickActions)[number];
+
 function App() {
-  const [{ activePage, create }, setNavigation] = useState<{ activePage: string; create: "transaction" | "task" | null }>({
+  const quickDialog = useRef<HTMLDialogElement>(null);
+  const [dayKey, setDayKey] = useState(() => toKey(new Date()));
+  useEffect(() => {
+    const refreshDay = () => setDayKey(toKey(new Date()));
+    const interval = window.setInterval(refreshDay, 30000);
+    window.addEventListener("focus", refreshDay);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshDay);
+    };
+  }, []);
+
+  const [{ activePage, create }, setNavigation] = useState<{ activePage: string; create: QuickAction["create"] | null }>({
     activePage: "Dashboard",
     create: null,
   });
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("profile");
   const setActivePage = useCallback((page: string) => {
-    setNavigation({ activePage: page, create: null });
+    if (page === "Perfil" || page === "Configurações") setSettingsSection("profile");
+    setNavigation({ activePage: page === "Perfil" ? "Configurações" : page, create: null });
   }, []);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -786,6 +808,13 @@ function App() {
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
 
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+  const [theme, setTheme] = useState<SiteTheme>(() => {
+    try {
+      return localStorage.getItem("vyko:theme") === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
   const [range, setRange] = useState<7 | 30 | 90>(30);
 
   const [balanceSummary, setBalanceSummary] = useState<FinanceSummary>(emptySummary);
@@ -803,6 +832,18 @@ function App() {
   const [financeError, setFinanceError] = useState("");
 
   const { user, isAuthenticated, isLoading, sessionError, retrySession, logout } = useAuth();
+  useEffect(() => {
+    let cancelled = false;
+    document.documentElement.dataset.compact = "false";
+    if (!isAuthenticated) return;
+    void api.get<{ compact_mode: boolean }>("/profile/preferences").then((preferences) => {
+      if (!cancelled) document.documentElement.dataset.compact = String(preferences.compact_mode);
+    }).catch(() => {
+      // As demais áreas continuam disponíveis se as preferências falharem.
+    });
+    return () => { cancelled = true; };
+  }, [isAuthenticated, user?.id]);
+
 
   const updatePrefs = useCallback((patch: Partial<Prefs>) => {
     setPrefs((current) => ({ ...current, ...patch }));
@@ -813,13 +854,24 @@ function App() {
 
   const accent = ACCENTS.find((a) => a.id === prefs.accent) ?? ACCENTS[0];
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("vyko:theme", theme);
+    } catch {
+      // A escolha ainda funciona durante a sessão.
+    }
+  }, [theme]);
+
   /* Aplica a cor escolhida em todo o app e guarda as preferências */
   useEffect(() => {
     const root = document.documentElement;
     const rgb = hexToRgb(accent.base);
 
     root.style.setProperty("--bronze", accent.base);
-    root.style.setProperty("--bronze-hi", accent.hi);
+    root.style.setProperty("--bronze-hi", theme === "light"
+      ? `color-mix(in srgb, ${accent.lo} 80%, #21180e)`
+      : accent.hi);
     root.style.setProperty("--bronze-lo", accent.lo);
     root.style.setProperty("--bronze-rgb", rgb);
     root.style.setProperty("--accent-rgb", rgb);
@@ -830,7 +882,7 @@ function App() {
     } catch {
       /* armazenamento cheio ou indisponível: segue sem persistir */
     }
-  }, [accent, prefs]);
+  }, [accent, prefs, theme]);
 
   /* Atalho Ctrl/⌘ + K abre a busca */
   useEffect(() => {
@@ -887,7 +939,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activePage, isAuthenticated]);
+  }, [activePage, isAuthenticated, dayKey, user?.id]);
 
   /* Demais módulos */
   useEffect(() => {
@@ -923,7 +975,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activePage, isAuthenticated, summaryRevision]);
+  }, [activePage, isAuthenticated, summaryRevision, dayKey]);
 
   useEffect(() => {
     if (!isAuthenticated || activePage !== "Dashboard") return;
@@ -940,7 +992,7 @@ function App() {
     });
 
     return () => { cancelled = true; };
-  }, [activePage, isAuthenticated, user?.id]);
+  }, [activePage, isAuthenticated, user?.id, dayKey, summaryRevision]);
 
   const currentBalance = Number(balanceSummary.balance);
   const hasTransactions = transactions.length > 0;
@@ -975,7 +1027,11 @@ function App() {
   }
 
   if (!isAuthenticated) {
-    return <Login />;
+    const access = new URLSearchParams(window.location.search).get("acesso");
+    if (access === "entrar" || access === "cadastro") {
+      return <Login startWithRegistration={access === "cadastro"} />;
+    }
+    return <Landing logo={<LogoMark size={28} />} />;
   }
 
   const isMac = /Mac|iPhone|iPad/i.test(navigator.platform);
@@ -1031,7 +1087,44 @@ function App() {
   }
 
   const openFinance = () => setActivePage("Finanças");
-  const openNewTransaction = () => setNavigation({ activePage: "Finanças", create: "transaction" });
+  function openQuickAction(action: QuickAction) {
+    if (activePage === action.page) {
+      document.getElementById("module-create")?.click();
+      return;
+    }
+    setNavigation({ activePage: action.page, create: action.create });
+  }
+
+  const weekDates = new Set(studyDays.map((day) => day.date));
+  const weekExpenses = transactions.reduce((sum, entry) =>
+    entry.transaction_type === "expense" && weekDates.has(entry.transaction_date.slice(0, 10))
+      ? sum + Number(entry.amount) : sum, 0);
+  const weekMinutes = studyDays.reduce((sum, day) => sum + day.minutes, 0);
+  const inactiveGoal = dashboardGoals?.find((goal) =>
+    (goal.status === "pending" || goal.status === "in_progress") && goal.updated_at &&
+    now.getTime() - new Date(goal.updated_at).getTime() >= 14 * 86400000);
+  const recommendations: { page: string; title: string; detail: string; icon: typeof Target }[] = [];
+  if (dashboardSessions && studySummary.subjects_count > 0 && weekMinutes === 0) {
+    recommendations.push({
+      page: "Estudos", title: "Reserve 15 minutos para estudar",
+      detail: "Você tem matérias cadastradas e ainda não registrou uma sessão nos últimos 7 dias.", icon: GraduationCap,
+    });
+  }
+  if (!financeLoading && !financeError && monthlyIncome > 0 && monthlyExpenses > monthlyIncome) {
+    recommendations.push({
+      page: "Finanças", title: "Revise as despesas do mês",
+      detail: `As despesas registradas superam as receitas em ${formatCurrency(monthlyExpenses - monthlyIncome)}.`, icon: Wallet,
+    });
+  }
+  if (inactiveGoal) {
+    recommendations.push({
+      page: "Metas", title: "Defina o próximo passo de uma meta",
+      detail: `“${inactiveGoal.title}” está há pelo menos 14 dias sem atualização.`, icon: Target,
+    });
+  }
+  const startingOut = !hasTransactions && !financeLoading && !financeError &&
+    taskSummary.total === 0 && habitSummary.active === 0 && studySummary.subjects_count === 0 &&
+    dashboardGoals?.length === 0;
 
   const renderDashboard = () => (
     <div className="dashboard">
@@ -1060,8 +1153,8 @@ function App() {
           <button className="btn btn-ghost" onClick={() => setActivePage("Calendário")}>
             <CalendarDays size={16} /> Calendário
           </button>
-          <button className="btn btn-primary" onClick={openNewTransaction}>
-            <Plus size={16} /> Nova movimentação
+          <button className="btn btn-primary" onClick={() => quickDialog.current?.showModal()}>
+            <Plus size={16} /> Adicionar
           </button>
         </div>
       </header>
@@ -1070,6 +1163,20 @@ function App() {
         <p role="alert" className="finance-error">
           Não foi possível atualizar os dados financeiros: {financeError}
         </p>
+      )}
+
+      {startingOut && (
+        <section className="card first-steps">
+          <h2>O que você quer organizar primeiro?</h2>
+          <p>Escolha uma ação para começar. Seu painel vai se adaptar aos seus registros.</p>
+          <div className="quick-grid">
+            {quickActions.map((action) => (
+              <button className="btn btn-ghost" key={action.create} onClick={() => openQuickAction(action)}>
+                <action.icon size={18} /> {action.label}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       <TodayAttention
@@ -1081,6 +1188,49 @@ function App() {
         onCreateTask={() => setNavigation({ activePage: "Produtividade", create: "task" })}
         onComplete={() => setSummaryRevision((revision) => revision + 1)}
       />
+
+      {recommendations.length > 0 && (
+        <section className="card dashboard-recommendations" aria-labelledby="dashboard-recommendations-title">
+          <h2 id="dashboard-recommendations-title">Próximos passos</h2>
+          <div className="recommendation-grid">
+            {recommendations.map((item) => (
+              <button className="recommendation" key={item.page} onClick={() => setActivePage(item.page)}>
+                <item.icon size={19} aria-hidden="true" />
+                <span><strong>{item.title}</strong><small>{item.detail}</small></span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!startingOut && (
+        <details className="card weekly-review">
+          <summary>Revisão da semana e próximos passos</summary>
+          <div className="review-grid">
+            <button onClick={() => setActivePage("Estudos")}>
+              <GraduationCap size={20} /> Estudos · 7 dias
+              <strong>{dashboardSessions ? `${Math.floor(weekMinutes / 60)}h ${weekMinutes % 60}min` : "—"}</strong>
+              <small>{dashboardSessions ? `${studyDays.filter((day) => day.minutes > 0).length} de 7 dias com estudo` : "Histórico indisponível"}</small>
+            </button>
+            <button onClick={() => setActivePage("Finanças")}>
+              <Wallet size={20} /> Despesas · 7 dias
+              <strong>{financeLoading || financeError ? "—" : formatCurrency(weekExpenses)}</strong>
+              <small>Consultar movimentações</small>
+            </button>
+            <button onClick={() => setActivePage("Produtividade")}>
+              <ListTodo size={20} /> Tarefas atrasadas
+              <strong>{taskSummary.overdue}</strong>
+              <small>Com prazo vencido até agora</small>
+            </button>
+            {focusGoal && <button onClick={() => setActivePage("Metas")}>
+              <Target size={20} /> Meta em aberto
+              <strong>{focusGoal.progress}%</strong>
+              <small>{focusGoal.title}</small>
+            </button>}
+          </div>
+        </details>
+      )}
 
       <section className="dashboard-metrics" aria-label="Indicadores principais">
         {/* INDICADORES */}
@@ -1364,14 +1514,6 @@ function App() {
         <p className="nav-group nav-group-second">Conta</p>
 
         <button
-          className={`vyko-nav-item ${activePage === "Perfil" ? "active" : ""}`}
-          onClick={() => setActivePage("Perfil")}
-        >
-          <UserRound size={18} strokeWidth={1.7} />
-          <span>Meu perfil</span>
-        </button>
-
-        <button
           className={`vyko-nav-item ${activePage === "Configurações" ? "active" : ""}`}
           onClick={() => setActivePage("Configurações")}
         >
@@ -1395,6 +1537,9 @@ function App() {
           </div>
 
           <div className="vyko-topbar-actions">
+            <button className="icon-btn" aria-label="Adicionar registro" title="Adicionar registro" onClick={() => quickDialog.current?.showModal()}>
+              <Plus size={18} />
+            </button>
             <button
               className="topbar-search"
               aria-label="Pesquisar"
@@ -1428,17 +1573,30 @@ function App() {
           ) : activePage === "Finanças" ? (
             <Finance startWithTransactionForm={create === "transaction"} />
           ) : activePage === "Estudos" ? (
-            <Studies />
+            <Studies startWithForm={create === "subject"} />
           ) : activePage === "Metas" ? (
-            <Goals />
+            <Goals startWithForm={create === "goal"} />
           ) : activePage === "Hábitos" ? (
-            <Habits />
+            <Habits startWithForm={create === "habit"} />
           ) : activePage === "Produtividade" ? (
             <Productivity startWithTaskForm={create === "task"} />
-          ) : activePage === "Perfil" ? (
-            <Profile />
           ) : activePage === "Configurações" ? (
-            <SettingsPage />
+            <SettingsPage
+              userId={String(user?.id ?? "")}
+              onWorkspaceReset={() => setSummaryRevision((revision) => revision + 1)}
+              activeSection={settingsSection}
+              theme={theme}
+              onThemeChange={setTheme}
+              onSectionChange={setSettingsSection}
+              profile={
+                <Profile
+                  photo={prefs.photo ?? ""}
+                  displayName={prefs.displayName.trim()}
+                  tagline={tagline}
+                  onCustomize={menuProps.onCustomize}
+                />
+              }
+            />
           ) : (
             <section className="module-placeholder">
               <h1>{activePage}</h1>
@@ -1448,11 +1606,26 @@ function App() {
         </main>
       </div>
 
-      <GlobalSearch
+      <dialog ref={quickDialog} className="quick-dialog" aria-labelledby="quick-title">
+        <header>
+          <h2 id="quick-title">Adicionar</h2>
+          <button className="icon-btn" aria-label="Fechar" onClick={() => quickDialog.current?.close()}><X size={18} /></button>
+        </header>
+        {quickActions.map((action) => (
+          <button key={action.create} className="quick-row" onClick={() => {
+            quickDialog.current?.close();
+            openQuickAction(action);
+          }}>
+            <action.icon size={19} /> {action.label} <ChevronRight size={16} />
+          </button>
+        ))}
+      </dialog>
+
+      {isSearchOpen && <GlobalSearch
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         onNavigate={setActivePage}
-      />
+      />}
 
       <NotificationCenter
         isOpen={isNotificationOpen}

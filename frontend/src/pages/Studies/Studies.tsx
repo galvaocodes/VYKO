@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
 import {
   Plus,
   BookOpen,
@@ -12,6 +12,9 @@ import {
   Square,
   Minus,
   Flame,
+  ArrowUpRight,
+  Target,
+  Maximize2,
 } from "lucide-react";
 
 import studyService from "../../services/studyService";
@@ -63,7 +66,14 @@ const emptySubjectForm: StudySubjectCreate = {
   color: SUBJECT_COLORS[0],
 };
 
-type TimerState = { subjectId: string; startedAt: number };
+type TimerState = { subjectId: string; startedAt: number; duration?: number; pausedAt?: number; pausedMs?: number; intention?: string };
+
+const FOCUS_LENGTHS = [15, 25, 50] as const;
+
+function focusMilliseconds(timer: TimerState, now: number) {
+  const elapsed = Math.max(0, (timer.pausedAt ?? now) - timer.startedAt - (timer.pausedMs ?? 0));
+  return timer.duration ? Math.min(elapsed, timer.duration * 60_000) : elapsed;
+}
 
 /* =========================================================
    Utilidades de data e formatação
@@ -114,7 +124,8 @@ function formatClock(totalSeconds: number) {
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
 
-  return [hours, minutes, seconds].map((n) => String(n).padStart(2, "0")).join(":");
+  const parts = hours > 0 ? [hours, minutes, seconds] : [minutes, seconds];
+  return parts.map((part) => String(part).padStart(2, "0")).join(":");
 }
 
 function formatDayLabel(key: string, todayKey: string) {
@@ -198,7 +209,7 @@ function Modal({ title, onClose, children }: ModalProps) {
    Página
 ========================================================= */
 
-function Studies() {
+function Studies({ startWithForm = false }: { startWithForm?: boolean }) {
   const [subjects, setSubjects] = useState<StudySubject[]>([]);
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [summary, setSummary] = useState<StudySummary>(emptySummary);
@@ -207,7 +218,7 @@ function Studies() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+  const [subjectModalOpen, setSubjectModalOpen] = useState(startWithForm);
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<StudySubject | null>(null);
   const [subjectForm, setSubjectForm] = useState<StudySubjectCreate>(emptySubjectForm);
@@ -222,18 +233,19 @@ function Studies() {
   const [weeklyGoal, setWeeklyGoal] = useState(readGoal);
   const [timer, setTimer] = useState<TimerState | null>(readTimer);
   const [timerSubjectId, setTimerSubjectId] = useState("");
-  const [now, setNow] = useState(Date.now());
+  const [focusLength, setFocusLength] = useState<(typeof FOCUS_LENGTHS)[number]>(25);
+  const [intention, setIntention] = useState("");
+  const [focusMode, setFocusMode] = useState(false);
+  const clockDialog = useRef<HTMLDialogElement>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   const [historyFilter, setHistoryFilter] = useState("all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   /* ---------- Dados ---------- */
 
-  const loadData = useCallback(async (silent = false) => {
+  const loadData = useCallback(async () => {
     try {
-      if (!silent) setLoading(true);
-      setError("");
-
       const [subjectsData, sessionsData, summaryData] = await Promise.all([
         studyService.getSubjects(),
         studyService.getSessions(),
@@ -241,6 +253,7 @@ function Studies() {
       ]);
 
       setSubjects(subjectsData);
+      setError("");
       setSessions(sessionsData);
       setSummary(summaryData);
     } catch (err) {
@@ -255,7 +268,8 @@ function Studies() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    const timer = window.setTimeout(() => void loadData(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
   /* ---------- Persistência local (meta e cronômetro) ---------- */
@@ -278,7 +292,7 @@ function Studies() {
   }, [timer]);
 
   useEffect(() => {
-    if (!timer) return;
+    if (!timer || timer.pausedAt) return;
 
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
@@ -379,6 +393,15 @@ function Studies() {
     return best?.id ?? "";
   }, [activeSubjects, analytics.bySubject]);
 
+  const reviewSubject = useMemo(() => {
+    const candidates = activeSubjects.map((subject) => ({
+      subject,
+      last: analytics.bySubject.get(subject.id)?.last ?? "",
+    }));
+    candidates.sort((first, second) => first.last.localeCompare(second.last));
+    return candidates[0];
+  }, [activeSubjects, analytics.bySubject]);
+
   const filteredSessions = useMemo(
     () =>
       sessions
@@ -402,8 +425,13 @@ function Studies() {
   }, [filteredSessions, visibleCount]);
 
   const timerSubject = timer ? subjectMap.get(timer.subjectId) : undefined;
-  const elapsedSeconds = timer ? Math.max(0, Math.floor((now - timer.startedAt) / 1000)) : 0;
-  const selectedTimerSubject = timerSubjectId || suggestedSubjectId;
+  const elapsedSeconds = timer ? Math.floor(focusMilliseconds(timer, now) / 1000) : 0;
+  const remainingSeconds = timer?.duration ? timer.duration * 60 - elapsedSeconds : null;
+  const clockProgress = timer?.duration ? (elapsedSeconds / (timer.duration * 60)) * 100 : 0;
+  const clockFaceStyle = { "--clock-progress": `${clockProgress}%` } as CSSProperties;
+  const clockDisplay = formatClock(timer ? (remainingSeconds ?? elapsedSeconds) : focusLength * 60);
+  const clockStatus = remainingSeconds === 0 ? "Sessão concluída" : timer?.pausedAt ? "Em pausa" : timer ? "Em foco" : "Tempo de foco";
+  const selectedTimerSubject = activeSubjects.some((subject) => subject.id === timerSubjectId) ? timerSubjectId : suggestedSubjectId;
 
   /* ---------- Ações: matérias ---------- */
 
@@ -439,7 +467,7 @@ function Studies() {
       }
 
       setSubjectModalOpen(false);
-      await loadData(true);
+      await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível salvar a matéria.");
     } finally {
@@ -458,7 +486,7 @@ function Studies() {
       setError("");
       if (timer?.subjectId === subject.id) setTimer(null);
       await studyService.deleteSubject(subject.id);
-      await loadData(true);
+      await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível excluir a matéria.");
     }
@@ -495,7 +523,7 @@ function Studies() {
       });
 
       setSessionModalOpen(false);
-      await loadData(true);
+      await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível registrar a sessão.");
     } finally {
@@ -509,7 +537,7 @@ function Studies() {
     try {
       setError("");
       await studyService.deleteSession(session.id);
-      await loadData(true);
+      await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível excluir a sessão.");
     }
@@ -520,14 +548,25 @@ function Studies() {
   function startTimer() {
     if (!selectedTimerSubject) return;
 
-    setNow(Date.now());
-    setTimer({ subjectId: selectedTimerSubject, startedAt: Date.now() });
+    const startedAt = Date.now();
+    setNow(startedAt);
+    setTimer({ subjectId: selectedTimerSubject, startedAt, duration: focusLength, intention: intention.trim() });
+    setFocusMode(true);
+  }
+
+  function togglePause() {
+    if (!timer) return;
+    const timestamp = Date.now();
+    setNow(timestamp);
+    setTimer(timer.pausedAt
+      ? { ...timer, pausedAt: undefined, pausedMs: (timer.pausedMs ?? 0) + timestamp - timer.pausedAt }
+      : { ...timer, pausedAt: timestamp });
   }
 
   async function finishTimer() {
-    if (!timer) return;
+    if (!timer || saving) return;
 
-    const minutes = Math.min(1440, Math.max(1, Math.round((Date.now() - timer.startedAt) / 60000)));
+    const minutes = Math.min(1440, Math.max(1, Math.round(focusMilliseconds(timer, Date.now()) / 60_000)));
 
     try {
       setSaving(true);
@@ -536,12 +575,15 @@ function Studies() {
       await studyService.createSession({
         subject_id: timer.subjectId,
         duration_minutes: minutes,
-        study_date: new Date(timer.startedAt).toLocaleDateString("en-CA"),
-        notes: null,
+        study_date: keyOf(new Date(timer.startedAt)),
+        notes: timer.intention || null,
       });
 
+      clockDialog.current?.close();
       setTimer(null);
-      await loadData(true);
+      setFocusMode(false);
+      setIntention("");
+      await loadData();
     } catch (err) {
       setError(
         err instanceof Error
@@ -554,7 +596,10 @@ function Studies() {
   }
 
   function discardTimer() {
-    if (window.confirm("Descartar o tempo deste cronômetro sem salvar?")) setTimer(null);
+    if (window.confirm("Descartar o tempo deste cronômetro sem salvar?")) {
+      setTimer(null);
+      setFocusMode(false);
+    }
   }
 
   /* =========================================================
@@ -564,15 +609,57 @@ function Studies() {
   const hasSubjects = activeSubjects.length > 0;
 
   return (
-    <section className="studies-page">
+    <section className={`studies-page${timer && focusMode ? " studies-focus-mode" : ""}`}>
+      <dialog
+        ref={clockDialog}
+        className="study-clock-dialog"
+        aria-labelledby="study-clock-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className="study-clock-stage">
+          <button type="button" className="study-clock-close study-secondary-button" aria-label="Fechar relógio ampliado" onClick={() => clockDialog.current?.close()}>
+            <X size={19} aria-hidden="true" />
+          </button>
+          <h2 id="study-clock-title">{clockStatus}</h2>
+          <div className="study-clock-large study-clock-face" style={clockFaceStyle} data-hours={clockDisplay.length > 5 || undefined} role="timer">
+            <span className="study-clock-digits">{clockDisplay}</span>
+          </div>
+          {timer?.duration && (
+            <progress className="study-clock-line" aria-label="Progresso da sessão" value={elapsedSeconds} max={timer.duration * 60} />
+          )}
+          {(timer ? timer.intention : intention.trim()) && <p>{timer ? timer.intention : intention.trim()}</p>}
+          {error && <p role="alert">{error}</p>}
+          <div className="study-timer-actions">
+            {timer ? (
+              <>
+                {remainingSeconds !== 0 && (
+                  <button type="button" className="study-secondary-button" onClick={togglePause} disabled={saving}>
+                    {timer.pausedAt ? "Retomar" : "Pausar"}
+                  </button>
+                )}
+                <button type="button" className="study-primary-button" onClick={finishTimer} disabled={saving}>
+                  {saving ? "Salvando..." : "Encerrar e salvar"}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="study-primary-button" onClick={startTimer} disabled={!selectedTimerSubject}>
+                <Play size={15} aria-hidden="true" />
+                Iniciar foco
+              </button>
+            )}
+          </div>
+        </div>
+      </dialog>
       <header className="studies-header">
         <div>
           <h1>Estudos</h1>
-          <p>Planeje a semana, acompanhe o ritmo e veja onde o seu tempo está indo.</p>
+          <p>Prepare sua próxima sessão e acompanhe seu ritmo de estudo.</p>
         </div>
 
         <div className="studies-header-actions">
-          <button className="study-secondary-button" onClick={openCreateSubject}>
+          <button className="study-secondary-button" id="module-create" onClick={openCreateSubject}>
             <Plus size={16} />
             Nova matéria
           </button>
@@ -615,50 +702,109 @@ function Studies() {
         </div>
       ) : (
         <>
-          {/* ---------- Indicadores ---------- */}
-          <section className="study-panel studies-stats" aria-label="Resumo">
-            <div className="study-stat">
-              <span>Hoje</span>
-              <strong>{formatDuration(analytics.today)}</strong>
-              <small>{analytics.today > 0 ? "Bom ritmo" : "Nada registrado ainda"}</small>
+          <section className="study-panel study-timer" aria-labelledby="study-focus-title">
+            <div className="study-panel-head">
+              <div>
+                <h2 id="study-focus-title">{timer ? "Sessão de foco" : "Prepare sua sessão"}</h2>
+              </div>
+              {timer && <button type="button" className="study-secondary-button" onClick={() => setFocusMode((enabled) => !enabled)}>{focusMode ? "Ver área de estudos" : "Modo foco"}</button>}
             </div>
 
-            <div className="study-stat">
-              <span>Esta semana</span>
-              <strong>{formatDuration(analytics.week)}</strong>
-              <small>{goalPercent}% da meta de {formatDuration(weeklyGoal)}</small>
-            </div>
+            {timer ? (
+              <div className="study-timer-running">
+                <span className="study-timer-subject">
+                  <i style={{ background: timerSubject?.color || SUBJECT_COLORS[0] }} />
+                  {timerSubject?.name || "Matéria removida"}
+                </span>
 
-            <div className="study-stat">
-              <span>Sequência</span>
-              <strong className="study-streak">
-                <Flame size={20} />
-                {plural(analytics.current, "dia", "dias")}
-              </strong>
-              <small>Melhor: {plural(analytics.best, "dia", "dias")}</small>
-            </div>
+                <button type="button" className="study-clock-trigger study-clock-face" style={clockFaceStyle} data-hours={clockDisplay.length > 5 || undefined} aria-haspopup="dialog" onClick={() => clockDialog.current?.showModal()}>
+                  <strong className="study-clock">{clockDisplay}</strong>
+                  <Maximize2 size={16} aria-hidden="true" />
+                </button>
 
-            <div className="study-stat">
-              <span>Total estudado</span>
-              <strong>{formatDuration(summary.total_minutes)}</strong>
-              <small>
-                {plural(summary.total_sessions, "sessão", "sessões")} em{" "}
-                {plural(activeSubjects.length, "matéria", "matérias")}
-              </small>
-            </div>
+                {timer.intention && <p className="study-focus-intention">{timer.intention}</p>}
+                <p className="study-focus-status" role="status">{remainingSeconds === 0 ? "Bloco concluído. Salve a sessão quando estiver pronto." : timer.pausedAt ? "Em pausa" : "Sessão em andamento"}</p>
+                {timer.duration && <progress className="study-focus-progress" aria-label="Progresso do bloco" value={elapsedSeconds} max={timer.duration * 60} />}
+                <div className="study-timer-actions">
+                  {remainingSeconds !== 0 && <button type="button" className="study-secondary-button" onClick={togglePause} disabled={saving}>{timer.pausedAt ? "Retomar" : "Pausar"}</button>}
+                  <button className="study-primary-button" onClick={finishTimer} disabled={saving}>
+                    <Square size={15} />
+                    {saving ? "Salvando..." : "Encerrar e salvar"}
+                  </button>
+                  <button className="study-secondary-button" onClick={discardTimer} disabled={saving}>
+                    Descartar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="study-timer-idle">
+                <div className="study-setup-fields">
+                  <label htmlFor="study-timer-subject">Matéria</label>
+                  <select
+                    id="study-timer-subject"
+                    value={selectedTimerSubject}
+                    onChange={(event) => setTimerSubjectId(event.target.value)}
+                  >
+                    {activeSubjects.map((subject) => (
+                      <option key={subject.id} value={subject.id}>
+                        {subject.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <fieldset className="study-focus-presets">
+                    <legend>Duração do bloco</legend>
+                    <div className="segmented">
+                      {FOCUS_LENGTHS.map((minutes) => <button key={minutes} type="button" aria-pressed={focusLength === minutes} onClick={() => setFocusLength(minutes)}>{minutes} min</button>)}
+                    </div>
+                  </fieldset>
+                  <label htmlFor="study-focus-intention">O que você quer concluir? <small>Opcional</small></label>
+                  <input id="study-focus-intention" value={intention} maxLength={200} placeholder="Ex.: Resolver 5 exercícios" onChange={(event) => setIntention(event.target.value)} />
+                </div>
+
+                <div className="study-launch">
+                  <button type="button" className="study-clock-trigger study-clock-face" style={clockFaceStyle} data-hours={clockDisplay.length > 5 || undefined} aria-haspopup="dialog" onClick={() => clockDialog.current?.showModal()}>
+                    <span>Tempo de foco</span>
+                    <strong className="study-clock">{clockDisplay}</strong>
+                    <Maximize2 size={16} aria-hidden="true" />
+                  </button>
+                  <button className="study-primary-button" onClick={startTimer}>
+                    <Play size={15} aria-hidden="true" />
+                    Iniciar foco
+                  </button>
+                </div>
+              </div>
+            )}
+            {!timer && reviewSubject && (
+              <div className="study-recommendation">
+                <div className="study-recommendation-icon"><Target size={19} aria-hidden="true" /></div>
+                <div className="study-recommendation-copy">
+                  <span>Sugestão de estudo</span>
+                  <strong>{reviewSubject.subject.name}</strong>
+                  <small>{reviewSubject.last
+                    ? `Última sessão em ${parseKey(reviewSubject.last).toLocaleDateString("pt-BR")}`
+                    : "Ainda sem sessões registradas"}</small>
+                </div>
+                <button type="button" className="study-secondary-button" onClick={() => {
+                  setTimerSubjectId(reviewSubject.subject.id);
+                  document.getElementById("study-timer-subject")?.focus();
+                }}>
+                  Selecionar <ArrowUpRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </section>
 
           {/* ---------- Ritmo + cronômetro ---------- */}
-          <div className="studies-dashboard">
             <section className="study-panel study-rhythm">
               <div className="study-panel-head">
                 <div>
-                  <h2>Ritmo da semana</h2>
-                  <p>Minutos estudados nos últimos 7 dias.</p>
+                  <h2>Ritmo de estudo</h2>
+                  <p>Últimos 7 dias</p>
                 </div>
               </div>
 
-              <div className="study-chart" role="img" aria-label="Estudo por dia nos últimos 7 dias">
+              <div className="study-chart" role="img" aria-label={analytics.last7.map((day) => day.label + ": " + formatDuration(day.minutes)).join(", ")}>
                 {analytics.last7.map((day) => (
                   <div
                     key={day.key}
@@ -718,67 +864,45 @@ function Studies() {
               </div>
             </section>
 
-            <section className="study-panel study-timer">
-              <div className="study-panel-head">
-                <div>
-                  <h2>Cronômetro</h2>
-                  <p>O tempo vira uma sessão ao encerrar.</p>
-                </div>
-              </div>
+          {/* ---------- Indicadores ---------- */}
+          <section className="study-panel studies-stats" aria-label="Resumo">
+            <div className="study-stat">
+              <span>Hoje</span>
+              <strong>{formatDuration(analytics.today)}</strong>
+              <small>{analytics.today > 0 ? "Bom ritmo" : "Nada registrado ainda"}</small>
+            </div>
 
-              {timer ? (
-                <div className="study-timer-running">
-                  <span className="study-timer-subject">
-                    <i style={{ background: timerSubject?.color || SUBJECT_COLORS[0] }} />
-                    {timerSubject?.name || "Matéria removida"}
-                  </span>
+            <div className="study-stat">
+              <span>Meta semanal</span>
+              <strong>{goalPercent}%</strong>
+              <small>{formatDuration(analytics.week)} de {formatDuration(weeklyGoal)}</small>
+            </div>
 
-                  <strong className="study-clock" aria-live="off">
-                    {formatClock(elapsedSeconds)}
-                  </strong>
+            <div className="study-stat">
+              <span>Sequência</span>
+              <strong className="study-streak">
+                <Flame size={20} />
+                {plural(analytics.current, "dia", "dias")}
+              </strong>
+              <small>Melhor: {plural(analytics.best, "dia", "dias")}</small>
+            </div>
 
-                  <div className="study-timer-actions">
-                    <button className="study-primary-button" onClick={finishTimer} disabled={saving}>
-                      <Square size={15} />
-                      {saving ? "Salvando..." : "Encerrar e salvar"}
-                    </button>
-                    <button className="study-secondary-button" onClick={discardTimer} disabled={saving}>
-                      Descartar
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="study-timer-idle">
-                  <label htmlFor="study-timer-subject">Matéria</label>
-                  <select
-                    id="study-timer-subject"
-                    value={selectedTimerSubject}
-                    onChange={(event) => setTimerSubjectId(event.target.value)}
-                  >
-                    {activeSubjects.map((subject) => (
-                      <option key={subject.id} value={subject.id}>
-                        {subject.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <strong className="study-clock idle">00:00:00</strong>
-
-                  <button className="study-primary-button" onClick={startTimer}>
-                    <Play size={15} />
-                    Iniciar
-                  </button>
-                </div>
-              )}
-            </section>
-          </div>
+            <div className="study-stat">
+              <span>Total estudado</span>
+              <strong>{formatDuration(summary.total_minutes)}</strong>
+              <small>
+                {plural(summary.total_sessions, "sessão", "sessões")} em{" "}
+                {plural(activeSubjects.length, "matéria", "matérias")}
+              </small>
+            </div>
+          </section>
 
           {/* ---------- Matérias ---------- */}
-          <section className="study-panel studies-content">
+          <section className="study-panel studies-content study-subject-library">
             <div className="study-panel-head">
               <div>
                 <h2>Matérias</h2>
-                <p>Tempo total, ritmo da semana e quando cada uma foi estudada pela última vez.</p>
+                <p>{plural(activeSubjects.length, "matéria ativa", "matérias ativas")}</p>
               </div>
             </div>
 
@@ -828,7 +952,7 @@ function Studies() {
                       </div>
                     </div>
 
-                    <p>{subject.description || "Sem descrição."}</p>
+                    {subject.description && <p>{subject.description}</p>}
 
                     <dl className="study-subject-numbers">
                       <div>
@@ -852,6 +976,10 @@ function Studies() {
                     <div className={`study-subject-status ${since !== null && since >= 7 ? "stale" : ""}`}>
                       {status}
                     </div>
+                    {!timer && <button type="button" className="study-secondary-button study-subject-focus" onClick={() => {
+                      setTimerSubjectId(subject.id);
+                      document.getElementById("study-timer-subject")?.focus();
+                    }}><Play size={14} aria-hidden="true" /> Preparar sessão</button>}
                   </article>
                 );
               })}

@@ -52,6 +52,24 @@ class FinanceService:
         ]
 
     @staticmethod
+    def update_transaction(
+        db: Session,
+        transaction_id: UUID,
+        user_id: UUID,
+        data: FinanceTransactionCreate,
+    ) -> FinanceTransactionResponse:
+        transaction = FinanceRepository.get_by_id(
+            db=db, transaction_id=transaction_id, user_id=user_id
+        )
+        if transaction is None:
+            raise HTTPException(status_code=404, detail="Transação não encontrada.")
+        for field, value in data.model_dump().items():
+            setattr(transaction, field, value)
+        db.commit()
+        db.refresh(transaction)
+        return FinanceTransactionResponse.model_validate(transaction)
+
+    @staticmethod
     def delete_transaction(
         db: Session,
         transaction_id: UUID,

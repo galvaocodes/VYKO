@@ -79,7 +79,7 @@ function plural(count: number, one: string, many: string) {
    Página
 ========================================================= */
 
-function Habits() {
+function Habits({ startWithForm = false }: { startWithForm?: boolean }) {
   const [habits, setHabits] = useState<Habit[]>([]);
   const [summary, setSummary] = useState<HabitSummary>(emptySummary);
   const [completions, setCompletions] = useState<Map<string, Set<string>>>(new Map());
@@ -88,7 +88,7 @@ function Habits() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(startWithForm);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [form, setForm] = useState<HabitCreate>(emptyForm);
 
@@ -99,11 +99,8 @@ function Habits() {
 
   /* ---------- Dados ---------- */
 
-  const loadHabits = useCallback(async (silent = false) => {
+  const loadHabits = useCallback(async () => {
     try {
-      if (!silent) setLoading(true);
-      setError("");
-
       const [habitsData, summaryData] = await Promise.all([
         habitService.getHabits(true),
         habitService.getSummary(),
@@ -122,6 +119,7 @@ function Habits() {
       });
 
       setHabits(habitsData);
+      setError("");
       setSummary(summaryData);
       setCompletions(map);
     } catch (err) {
@@ -134,7 +132,8 @@ function Habits() {
   }, []);
 
   useEffect(() => {
-    loadHabits();
+    const timer = window.setTimeout(() => void loadHabits(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadHabits]);
 
   /* ---------- Derivados ---------- */
@@ -178,8 +177,8 @@ function Habits() {
   );
 
   const doneTodayCount = rows.filter((row) => row.doneToday).length;
+  const nextHabit = rows.find((row) => !row.doneToday)?.habit;
   const pendingCount = rows.length - doneTodayCount;
-  const todayPercent = rows.length > 0 ? Math.round((doneTodayCount / rows.length) * 100) : 0;
 
   const weekTotal = rows.reduce((sum, row) => sum + row.weekDone, 0);
   const weekRate = rows.length > 0 ? Math.round((weekTotal / (rows.length * 7)) * 100) : 0;
@@ -246,7 +245,7 @@ function Habits() {
       }
 
       setModalOpen(false);
-      await loadHabits(true);
+      await loadHabits();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível salvar o hábito.");
     } finally {
@@ -255,23 +254,20 @@ function Habits() {
   }
 
   async function handleComplete(habit: Habit) {
-    if (completions.get(habit.id)?.has(todayKey)) return;
-
-    /* Atualiza na hora; se a API falhar, recarrega o estado real. */
-    setCompletions((previous) => {
-      const next = new Map(previous);
-      const set = new Set(previous.get(habit.id));
-      set.add(todayKey);
-      next.set(habit.id, set);
-      return next;
-    });
-
+    if (saving) return;
+    setSaving(true);
+    setError("");
     try {
-      await habitService.completeHabit(habit.id);
-      await loadHabits(true);
+      if (completions.get(habit.id)?.has(todayKey)) {
+        await habitService.undoCompletion(habit.id, todayKey);
+      } else {
+        await habitService.completeHabit(habit.id);
+      }
+      await loadHabits();
     } catch (err) {
-      await loadHabits(true);
-      setError(err instanceof Error ? err.message : "Não foi possível concluir o hábito.");
+      setError(err instanceof Error ? err.message : "Não foi possível atualizar o hábito.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -281,7 +277,7 @@ function Habits() {
     try {
       setError("");
       await habitService.deleteHabit(habit.id);
-      await loadHabits(true);
+      await loadHabits();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível excluir o hábito.");
     }
@@ -299,7 +295,7 @@ function Habits() {
           <p>Pequenas ações, repetidas todos os dias.</p>
         </div>
 
-        <button className="habit-primary-button" onClick={() => openCreateModal()}>
+        <button className="habit-primary-button" id="module-create" onClick={() => openCreateModal()}>
           <Plus size={16} />
           Novo hábito
         </button>
@@ -345,25 +341,41 @@ function Habits() {
         </div>
       ) : (
         <>
-          {/* ---------- Indicadores ---------- */}
-          <section className="habit-panel habits-stats" aria-label="Resumo">
-            <div className="habit-stat">
-              <span>Hoje</span>
-              <strong>
-                {doneTodayCount} <em>de {rows.length}</em>
-              </strong>
-              <small>
-                {pendingCount === 0 ? "Tudo concluído" : `${plural(pendingCount, "pendente", "pendentes")}`}
-              </small>
-              <div className="habit-meter" aria-hidden="true">
-                <i style={{ width: `${todayPercent}%` }} />
+          <section className="habit-panel habit-daily" aria-labelledby="habit-daily-title">
+            <div className="habit-daily-plan">
+              <h2 id="habit-daily-title">Rotina de hoje</h2>
+              <strong>{doneTodayCount}<span> / {rows.length}</span></strong>
+              <progress aria-label="Hábitos concluídos hoje" value={doneTodayCount} max={rows.length} />
+              <p>{pendingCount ? `${plural(pendingCount, "hábito pendente", "hábitos pendentes")}` : "Todos os hábitos de hoje concluídos"}</p>
+              {nextHabit && (
+                <button className="habit-primary-button" disabled={saving} onClick={() => handleComplete(nextHabit)}>
+                  <Check size={16} aria-hidden="true" />
+                  <span>Concluir {nextHabit.title}</span>
+                </button>
+              )}
+            </div>
+            <div className="habit-week-chart">
+              <h3>Últimos 7 dias</h3>
+              <div className="habit-week-bars">
+                {weekLabels.map((label, index) => {
+                  const count = rows.filter((row) => row.week[index]?.done).length;
+                  return (
+                    <div key={index} className={index === 6 ? "today" : ""}>
+                      <span>{count}</span>
+                      <i aria-hidden="true"><b style={{ height: `${(count / rows.length) * 100}%` }} /></i>
+                      <small>{index === 6 ? "Hoje" : label}</small>
+                    </div>
+                  );
+                })}
               </div>
             </div>
+          </section>
 
+          <section className="habit-panel habits-stats habits-stats-summary" aria-label="Resumo">
             <div className="habit-stat">
-              <span>Últimos 7 dias</span>
+              <span>Constância</span>
               <strong>{weekRate}%</strong>
-              <small>Constância semanal de todos os hábitos</small>
+              <small>Registros dos últimos 7 dias</small>
             </div>
 
             <div className="habit-stat">
@@ -386,7 +398,7 @@ function Habits() {
           <section className="habit-panel habits-content">
             <div className="habit-panel-head">
               <div>
-                <h2>Rotina</h2>
+                <h2>Meus hábitos</h2>
                 <p>
                   {new Date().toLocaleDateString("pt-BR", {
                     weekday: "long",
@@ -457,9 +469,10 @@ function Habits() {
                     <button
                       className={`habit-check ${doneToday ? "checked" : ""}`}
                       onClick={() => handleComplete(habit)}
-                      disabled={doneToday}
-                      aria-label={doneToday ? `${habit.title}: concluído hoje` : `Concluir ${habit.title}`}
-                      title={doneToday ? "Concluído hoje" : "Marcar como concluído hoje"}
+                      disabled={saving}
+                      aria-pressed={doneToday}
+                      aria-label={doneToday ? `Desfazer conclusão de ${habit.title}` : `Concluir ${habit.title}`}
+                      title={doneToday ? "Desfazer conclusão de hoje" : "Marcar como concluído hoje"}
                     >
                       {doneToday && <Check size={16} />}
                     </button>

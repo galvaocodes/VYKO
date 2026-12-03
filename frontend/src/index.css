@@ -107,6 +107,33 @@
   --vyko-red: var(--neg);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--bg);
+  --bg: #f5f4f1;
+  --bg-soft: #faf9f6;
+  --panel: #fffefa;
+  --panel-2: #f1efea;
+  --panel-3: #e8e3da;
+  --workspace-topbar: var(--panel);
+  --ink: #24201b;
+  --ink-2: #514a42;
+  --ink-3: #676057;
+  --silver: #534d44;
+  --silver-2: #635b51;
+  --pos: #3e6949;
+  --neg: #9b4334;
+  --warn: #805714;
+  --line: rgba(57, 42, 27, .13);
+  --line-strong: rgba(57, 42, 27, .24);
+  --shadow-pop: 0 0 0 1px var(--line), 0 24px 48px -20px rgba(57, 42, 27, .26);
+  --shadow-card: 0 16px 30px -24px rgba(57, 42, 27, .26);
+}
+:root[data-theme="light"] ::selection { color: var(--ink); }
+:root[data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--panel-3); }
+:root[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: #cdbcaa; }
+
 *,
 *::before,
 *::after {

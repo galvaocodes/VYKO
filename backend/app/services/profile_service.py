@@ -1,7 +1,14 @@
 
+from sqlalchemy import delete, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password
+from app.models.finance import FinanceTransaction
+from app.models.goal import Goal
+from app.models.habit import Habit, HabitCompletion
+from app.models.study import StudySession, StudySubject
+from app.models.task import DailyPriority, Task
 from app.models.user import User
 from app.repositories.user_repository import (
     get_user_by_email,
@@ -56,3 +63,21 @@ def update_preferences(
     user.confirm_actions = preferences["confirm_actions"]
 
     return update_user(db, user)
+
+
+def reset_workspace(db: Session, user: User, current_password: str) -> None:
+    if not verify_password(current_password, user.hashed_password):
+        raise ValueError("A senha atual está incorreta.")
+
+    user_id = user.id
+    habit_ids = select(Habit.id).where(Habit.user_id == user_id)
+
+    try:
+        db.execute(delete(HabitCompletion).where(HabitCompletion.habit_id.in_(habit_ids)))
+        for model in (DailyPriority, StudySession, StudySubject, Habit, Task, FinanceTransaction, Goal):
+            db.execute(delete(model).where(model.user_id == user_id))
+
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise

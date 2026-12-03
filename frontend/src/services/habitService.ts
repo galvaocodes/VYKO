@@ -38,6 +38,10 @@ const habitService = {
     return api.post<HabitCompletion>(`/habits/${id}/complete`, {});
   },
 
+  async undoCompletion(id: string, day: string) {
+    return api.delete<void>(`/habits/${id}/completions/${day}`);
+  },
+
   async getCompletions(id: string): Promise<HabitCompletion[]> {
     return api.get<HabitCompletion[]>(`/habits/${id}/completions`);
   },

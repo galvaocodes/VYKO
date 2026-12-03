@@ -608,4 +608,84 @@
     left: 16px;
     bottom: 16px;
   }
+}.settings-profile-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bronze-hi);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.settings-theme-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.settings-theme-options button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 16px;
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--r-md);
+  background: var(--s-input);
+  color: var(--s-text);
+  cursor: pointer;
+}
+.settings-theme-options button[aria-pressed="true"] {
+  border-color: var(--s-accent);
+  background: color-mix(in srgb, var(--s-accent) 13%, var(--s-surface));
+  color: var(--s-accent);
+  font-weight: 650;
+}
+:root[data-theme="light"] .settings-page {
+  --s-bg-raised: var(--panel);
+  --s-surface: var(--panel);
+  --s-surface-2: var(--panel-3);
+  --s-input: var(--bg);
+  --s-line: var(--line);
+  --s-line-strong: var(--line-strong);
+  --s-text: var(--ink);
+  --s-text-soft: var(--ink-2);
+  --s-muted: var(--ink-3);
+  --s-accent: var(--bronze-hi);
+  --s-accent-hover: var(--bronze-lo);
+  --s-on-accent: #fffaf2;
+  --s-success: var(--pos);
+  --s-danger: var(--neg);
+  --s-warning: var(--warn);
+}
+
+
+:root[data-theme="light"] .settings-panel {
+  box-shadow: 0 10px 24px -20px rgba(57, 42, 27, .25);
+}
+:root[data-theme="light"] .settings-theme-options button {
+  background: var(--panel);
+}
+:root[data-theme="light"] .settings-theme-options button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--s-accent) 9%, var(--panel));
+}
+.settings-reset-panel .settings-panel-icon, .settings-reset-error { color: var(--s-danger); }
+.settings-reset-form { display: grid; gap: 10px; }
+.settings-reset-form input {
+  width: min(100%, 360px);
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--r-sm);
+  background: var(--s-input);
+  color: var(--s-text);
+}
+.settings-reset-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings-button.settings-reset-button {
+  border: 1px solid var(--s-danger);
+  color: var(--s-danger);
+  background: transparent;
+}
+.settings-button.settings-reset-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--s-danger) 12%, transparent);
 }

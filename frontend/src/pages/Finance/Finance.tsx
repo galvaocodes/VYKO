@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
   Plus,
   Trash2,
+  Pencil,
   Wallet,
   TrendingUp,
   TrendingDown,
@@ -13,19 +14,14 @@ import {
 } from "lucide-react";
 
 import { financeService } from "../../services/financeService";
+import { AreaChart, GroupedBars } from "../../components/Charts/Charts";
+import { useAuth } from "../../contexts/AuthContext";
 import type {
   FinanceTransaction,
-  FinanceSummary,
   TransactionType,
 } from "../../types/finance";
 
 import "./Finance.css";
-
-const emptySummary: FinanceSummary = {
-  total_income: "0",
-  total_expenses: "0",
-  balance: "0",
-};
 
 const categories = [
   "Salário",
@@ -43,6 +39,8 @@ const categories = [
 ];
 
 type Filter = "all" | TransactionType;
+const PERIODS = [7, 30, 90] as const;
+type Period = (typeof PERIODS)[number];
 
 function formatCurrency(value: string | number) {
   return Number(value).toLocaleString("pt-BR", {
@@ -60,17 +58,165 @@ function formatDate(value: string) {
 }
 
 function todayValue() {
-  return new Date().toLocaleDateString("en-CA");
+  return dateKey(new Date());
+}
+
+function dateKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function expenseCategory(transaction: FinanceTransaction) {
+  return transaction.category || "Sem categoria";
+}
+
+function MonthlyBudget({ storageKey, transactions, today }: { storageKey: string; transactions: FinanceTransaction[]; today: string }) {
+  const [limit, setLimit] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem(storageKey));
+      return Number.isSafeInteger(saved) && saved > 0 ? saved : 0;
+    } catch { return 0; }
+  });
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
+  const spent = transactions.reduce((total, item) => {
+    const day = item.transaction_date.slice(0, 10);
+    return item.transaction_type === "expense" && day >= today.slice(0, 7) + "-01" && day <= today
+      ? total + Math.round(Number(item.amount) * 100) : total;
+  }, 0);
+  const remaining = limit - spent;
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cents = Math.round(Number(draft.trim().replace(",", ".")) * 100);
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(draft.trim()) || !Number.isSafeInteger(cents) || cents <= 0) {
+      setError("Informe um valor maior que zero, como 1500,00.");
+      return;
+    }
+    try {
+      localStorage.setItem(storageKey, String(cents));
+      setLimit(cents);
+      setEditing(false);
+      setError("");
+    } catch { setError("Não foi possível salvar o limite neste navegador."); }
+  }
+
+  return (
+    <section className="finance-panel finance-budget" aria-labelledby="finance-budget-title">
+      <div className="finance-terminal-head">
+        <div className="finance-panel-head">
+          <h2 id="finance-budget-title">Orçamento do mês</h2>
+          <p>{new Date(today + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })} · Despesas registradas até hoje</p>
+        </div>
+        {!editing && <button type="button" className="btn btn-ghost" onClick={() => { setDraft(limit ? (limit / 100).toFixed(2).replace(".", ",") : ""); setEditing(true); }}>{limit ? "Editar limite" : "Definir limite"}</button>}
+      </div>
+      {editing && <form className="finance-budget-form" onSubmit={save}>
+        <label htmlFor="finance-budget-limit">Limite mensal em reais</label>
+        <input id="finance-budget-limit" inputMode="decimal" placeholder="1500,00" value={draft} onChange={(event) => setDraft(event.target.value)} required />
+        <button className="btn btn-primary" type="submit">Salvar limite</button>
+        <button className="btn btn-ghost" type="button" onClick={() => { setEditing(false); setError(""); }}>Cancelar</button>
+        {error && <p className="neg-text" role="alert">{error}</p>}
+      </form>}
+      {limit > 0 ? <>
+        <dl className="finance-budget-values" aria-live="polite">
+          <div><dt>Limite</dt><dd>{formatCurrency(limit / 100)}</dd></div>
+          <div><dt>Gasto até hoje</dt><dd>{formatCurrency(spent / 100)}</dd></div>
+          <div><dt>{remaining < 0 ? "Acima do limite" : "Restante do orçamento"}</dt><dd className={remaining < 0 ? "neg-text" : "pos-text"}>{formatCurrency(Math.abs(remaining) / 100)}</dd></div>
+        </dl>
+        <progress className={remaining < 0 ? "over-budget" : undefined} aria-label="Parcela do orçamento usada" value={Math.min(spent, limit)} max={limit} />
+      </> : <p className="finance-muted">Defina quanto quer gastar neste mês para acompanhar o que resta.</p>}
+    </section>
+  );
+}
+
+function analyzeTransactions(transactions: FinanceTransaction[], period: Period, endDate: string) {
+  const end = new Date(`${endDate}T12:00:00`);
+  const dates = Array.from({ length: period }, (_, index) => new Date(end.getFullYear(), end.getMonth(), end.getDate() - period + index + 1, 12));
+  const labels = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
+  const daily = new Map(dates.map((date) => [dateKey(date), { income: 0, expense: 0 }]));
+  const start = dateKey(dates[0]);
+  const spending = new Map<string, number>();
+  let opening = 0;
+  let income = 0;
+  let expenses = 0;
+
+  for (const transaction of transactions) {
+    const date = transaction.transaction_date.slice(0, 10);
+    const cents = Math.round(Number(transaction.amount) * 100);
+    const isIncome = transaction.transaction_type === "income";
+    if (date < start) {
+      opening += isIncome ? cents : -cents;
+      continue;
+    }
+    const day = daily.get(date);
+    if (!day) continue;
+    if (isIncome) {
+      day.income += cents;
+      income += cents;
+    } else {
+      day.expense += cents;
+      expenses += cents;
+      const category = expenseCategory(transaction);
+      spending.set(category, (spending.get(category) ?? 0) + cents);
+    }
+  }
+
+  let running = opening;
+  const points = dates.map((date) => {
+    const day = daily.get(dateKey(date))!;
+    running += day.income - day.expense;
+    return { label: labels.format(date), value: running / 100 };
+  });
+  const buckets = new Map<string, { first: Date; last: Date; income: number; expenses: number }>();
+  for (const date of dates) {
+    const key = dateKey(date);
+    const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - (date.getDay() + 6) % 7, 12);
+    const bucketKey = period === 90 ? key.slice(0, 7) : period === 30 ? dateKey(monday) : key;
+    const bucket = buckets.get(bucketKey) ?? { first: date, last: date, income: 0, expenses: 0 };
+    const day = daily.get(key)!;
+    bucket.last = date;
+    bucket.income += day.income;
+    bucket.expenses += day.expense;
+    buckets.set(bucketKey, bucket);
+  }
+  const shortMonth = new Intl.DateTimeFormat("pt-BR", { month: "short" });
+  const flows = [...buckets.values()].map(({ first, last, income, expenses }) => {
+    const startLabel = labels.format(first);
+    const endLabel = labels.format(last);
+    return {
+      label: period === 90 ? shortMonth.format(first).replace(".", "") : startLabel,
+      detail: startLabel === endLabel ? startLabel : `${startLabel} a ${endLabel}`,
+      a: income / 100,
+      b: expenses / 100,
+    };
+  });
+  return {
+    start,
+    opening: opening / 100,
+    balance: running / 100,
+    income: income / 100,
+    expenses: expenses / 100,
+    net: (income - expenses) / 100,
+    points,
+    flows,
+    topCategories: [...spending].sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .map(([name, amount]) => ({ name, value: amount / 100, share: expenses > 0 ? amount / expenses * 100 : 0 })),
+  };
 }
 
 export default function Finance({ startWithTransactionForm = false }: { startWithTransactionForm?: boolean } = {}) {
+  const { user } = useAuth();
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
-  const [summary, setSummary] = useState<FinanceSummary>(emptySummary);
+  const [period, setPeriod] = useState<Period>(30);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(startWithTransactionForm);
   const [filter, setFilter] = useState<Filter>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const historyHeading = useRef<HTMLHeadingElement>(null);
 
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -81,15 +227,9 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
 
   const loadFinanceData = useCallback(async () => {
     try {
+      setTransactions(await financeService.getTransactions());
       setError("");
-
-      const [transactionsData, summaryData] = await Promise.all([
-        financeService.getTransactions(),
-        financeService.getSummary(),
-      ]);
-
-      setTransactions(transactionsData);
-      setSummary(summaryData);
+      setHasLoaded(true);
     } catch (err) {
       setError(
         err instanceof Error
@@ -102,7 +242,8 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
   }, []);
 
   useEffect(() => {
-    loadFinanceData();
+    const timer = window.setTimeout(() => void loadFinanceData(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadFinanceData]);
 
   /* Fecha o modal com Esc */
@@ -117,46 +258,55 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showForm, submitting]);
 
-  const income = Number(summary.total_income);
-  const expenses = Number(summary.total_expenses);
-
-  const expenseRatio = income > 0 ? Math.min(100, Math.round((expenses / income) * 100)) : null;
-  const savingsRate = income > 0 ? Math.round(((income - expenses) / income) * 100) : null;
-
-  const topCategories = useMemo(() => {
-    const map = new Map<string, number>();
-
-    for (const t of transactions) {
-      if (t.transaction_type !== "expense") continue;
-      const name = t.category || "Sem categoria";
-      map.set(name, (map.get(name) ?? 0) + Number(t.amount));
-    }
-
-    const total = [...map.values()].reduce((sum, v) => sum + v, 0);
-
-    return [...map.entries()]
-      .map(([name, value]) => ({ name, value, share: total > 0 ? (value / total) * 100 : 0 }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 5);
-  }, [transactions]);
+  const analysisDate = todayValue();
+  const analysis = useMemo(() => analyzeTransactions(transactions, period, analysisDate), [transactions, period, analysisDate]);
+  const { start, income, expenses, net, opening, balance, points, flows, topCategories } = analysis;
+  const hasPeriodActivity = income > 0 || expenses > 0;
+  const expenseRatio = income > 0 ? Math.round(expenses / income * 100) : null;
 
   const visibleTransactions = useMemo(
-    () =>
-      filter === "all"
-        ? transactions
-        : transactions.filter((t) => t.transaction_type === filter),
-    [transactions, filter],
+    () => transactions.filter((transaction) => {
+      if (selectedCategory === null) return filter === "all" || transaction.transaction_type === filter;
+      const date = transaction.transaction_date.slice(0, 10);
+      return transaction.transaction_type === "expense" && expenseCategory(transaction) === selectedCategory && date >= start && date <= analysisDate;
+    }),
+    [transactions, filter, selectedCategory, start, analysisDate],
   );
+  const categoryTotal = selectedCategory === null ? 0 : visibleTransactions.reduce((total, transaction) => total + Math.round(Number(transaction.amount) * 100), 0) / 100;
+
+  function inspectCategory(category: string) {
+    setSelectedCategory(category);
+    historyHeading.current?.focus();
+  }
 
   const incomeCount = transactions.filter((t) => t.transaction_type === "income").length;
   const expenseCount = transactions.length - incomeCount;
 
-  function openForm() {
+  function editTransaction(transaction: FinanceTransaction) {
+    setEditingId(transaction.id);
+    setDescription(transaction.description);
+    setAmount(String(transaction.amount));
+    setTransactionType(transaction.transaction_type);
+    setCategory(transaction.category);
+    setTransactionDate(transaction.transaction_date.slice(0, 10));
     setError("");
     setShowForm(true);
   }
 
-  async function handleCreateTransaction(event: FormEvent<HTMLFormElement>) {
+  function openForm() {
+    if (editingId) {
+      setEditingId(null);
+      setDescription("");
+      setAmount("");
+      setTransactionType("expense");
+      setCategory("Outros");
+      setTransactionDate(todayValue());
+    }
+    setError("");
+    setShowForm(true);
+  }
+
+  async function handleSaveTransaction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const numericAmount = Number(amount.replace(",", "."));
@@ -170,13 +320,16 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
       setSubmitting(true);
       setError("");
 
-      await financeService.createTransaction({
+      const data = {
         description: description.trim(),
         amount: numericAmount,
         transaction_type: transactionType,
         category,
         transaction_date: transactionDate,
-      });
+      };
+      if (editingId) await financeService.updateTransaction(editingId, data);
+      else await financeService.createTransaction(data);
+      setEditingId(null);
 
       setDescription("");
       setAmount("");
@@ -190,7 +343,7 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível cadastrar a transação.",
+          : "Não foi possível salvar a transação.",
       );
     } finally {
       setSubmitting(false);
@@ -226,15 +379,28 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
     );
   }
 
+  if (!hasLoaded && !showForm) {
+    return (
+      <section className="finance-page">
+        <header className="finance-header"><h1>Finanças</h1></header>
+        <div className="finance-panel finance-empty">
+          <h2>Não foi possível carregar as movimentações</h2>
+          {error && <p role="alert">{error}</p>}
+          <button type="button" className="finance-add-button" onClick={() => { setLoading(true); void loadFinanceData(); }}>Tentar novamente</button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="finance-page">
       <header className="finance-header">
         <div>
           <h1>Finanças</h1>
-          <p>Receitas, despesas e saldo reunidos em uma única visão.</p>
+          <p>Acompanhe o saldo e entenda os movimentos do seu dinheiro.</p>
         </div>
 
-        <button className="finance-add-button" onClick={openForm}>
+        <button className="finance-add-button" id="module-create" onClick={openForm}>
           <Plus size={17} />
           Nova transação
         </button>
@@ -249,93 +415,63 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
         </div>
       )}
 
-      {/* ---------- Visão geral ---------- */}
-      <div className="finance-overview">
-        <article className="finance-panel finance-hero">
-          <span className="finance-label">Saldo disponível</span>
-          <strong className="finance-balance">{formatCurrency(summary.balance)}</strong>
-          <p className="finance-hero-note">
-            Total de receitas menos total de despesas registradas.
-          </p>
-
-          <div className="finance-flows">
-            <div className="finance-flow">
-              <span className="finance-flow-icon income">
-                <TrendingUp size={16} />
-              </span>
-              <div>
-                <span className="finance-label">Receitas</span>
-                <strong>{formatCurrency(income)}</strong>
-              </div>
-            </div>
-
-            <div className="finance-flow">
-              <span className="finance-flow-icon expense">
-                <TrendingDown size={16} />
-              </span>
-              <div>
-                <span className="finance-label">Despesas</span>
-                <strong>{formatCurrency(expenses)}</strong>
-              </div>
-            </div>
-
-            <div className="finance-flow">
-              <span className="finance-flow-icon neutral">
-                <Wallet size={16} />
-              </span>
-              <div>
-                <span className="finance-label">Taxa de poupança</span>
-                <strong className={savingsRate !== null && savingsRate < 0 ? "negative" : ""}>
-                  {savingsRate === null ? "—" : `${savingsRate}%`}
-                </strong>
-              </div>
-            </div>
+      <section className="finance-panel finance-terminal" aria-labelledby="finance-balance-title">
+        <div className="finance-terminal-head">
+          <div>
+            <h2 id="finance-balance-title" className="finance-label">Saldo registrado até hoje</h2>
+            <strong className="finance-balance">{formatCurrency(balance)}</strong>
+            <span className="finance-hero-note">Saldo em {formatDate(analysisDate)}</span>
           </div>
-
-          <div className="finance-ratio">
-            <div
-              className="finance-ratio-track"
-              role="img"
-              aria-label={
-                expenseRatio === null
-                  ? "Sem receitas registradas"
-                  : `Despesas equivalem a ${expenseRatio}% das receitas`
-              }
-            >
-              <i style={{ width: `${expenseRatio ?? 0}%` }} />
-            </div>
-            <div className="finance-ratio-legend">
-              <span>
-                {expenseRatio === null
-                  ? "Registre receitas para ver a proporção"
-                  : `Despesas equivalem a ${expenseRatio}% das receitas`}
-              </span>
-            </div>
+          <div className="segmented finance-period" role="group" aria-label="Período da análise">
+            {PERIODS.map((days) => (
+              <button key={days} type="button" aria-pressed={period === days} onClick={() => setPeriod(days)}>{days} dias</button>
+            ))}
           </div>
+        </div>
+
+        <AreaChart key={period} data={transactions.some((item) => item.transaction_date.slice(0, 10) <= analysisDate) ? points : []} format={formatCurrency} height={238} />
+
+        <dl className="finance-terminal-metrics">
+          <div><dt>Saldo inicial</dt><dd>{formatCurrency(opening)}</dd></div>
+          <div><dt><TrendingUp size={15} aria-hidden="true" /> Receitas</dt><dd className="pos-text">{formatCurrency(income)}</dd></div>
+          <div><dt><TrendingDown size={15} aria-hidden="true" /> Despesas</dt><dd className="neg-text">{formatCurrency(expenses)}</dd></div>
+          <div><dt>Resultado do período</dt><dd className={net < 0 ? "neg-text" : undefined}>{net > 0 ? "+" : ""}{formatCurrency(net)}</dd></div>
+        </dl>
+      </section>
+
+      {hasLoaded && user && <MonthlyBudget key={`${user.id}:${analysisDate.slice(0, 7)}`} storageKey={`vyko_budget:${user.id}:${analysisDate.slice(0, 7)}`} transactions={transactions} today={analysisDate} />}
+
+      <div className="finance-overview finance-analysis">
+        <article className="finance-panel finance-cash-flow">
+          <div className="finance-panel-head">
+            <h2>Entradas e saídas</h2>
+            <p>{period === 7 ? "Totais por dia" : period === 30 ? "Totais por semana" : "Totais por mês"} · últimos {period} dias</p>
+          </div>
+          {hasPeriodActivity ? (
+            <>
+              <div className="finance-flow-legend"><span><i className="dot inc" /> Receitas</span><span><i className="dot exp" /> Despesas</span></div>
+              <GroupedBars data={flows} format={formatCurrency} aLabel="Receitas" bLabel="Despesas" />
+              <p className="finance-period-insight">
+                {expenseRatio === null ? "O período tem despesas e nenhuma receita registrada." : "As despesas representam " + expenseRatio + "% das receitas do período."}
+              </p>
+            </>
+          ) : <p className="finance-muted">Nenhuma entrada ou saída neste período.</p>}
         </article>
 
         <article className="finance-panel finance-categories">
           <div className="finance-panel-head">
-            <h2>Despesas por categoria</h2>
-            <p>Onde o dinheiro mais saiu.</p>
+            <h2>Maiores despesas</h2>
+            <p>Selecione uma categoria para ver os lançamentos.</p>
           </div>
-
-          {topCategories.length === 0 ? (
-            <p className="finance-muted">
-              As categorias aparecem aqui assim que você registrar despesas.
-            </p>
-          ) : (
+          {topCategories.length === 0 ? <p className="finance-muted">Nenhuma despesa neste período.</p> : (
             <ul className="finance-rank">
               {topCategories.map((item) => (
                 <li key={item.name}>
-                  <div className="finance-rank-row">
-                    <span>{item.name}</span>
-                    <strong>{formatCurrency(item.value)}</strong>
-                  </div>
-                  <div className="finance-rank-track">
-                    <i style={{ width: `${item.share}%` }} />
-                  </div>
-                  <small>{Math.round(item.share)}% das despesas</small>
+                  <button type="button" className="finance-category-drill" aria-controls="finance-history" aria-pressed={selectedCategory === item.name} onClick={() => inspectCategory(item.name)}>
+                    <span className="finance-rank-row"><span>{item.name}</span><strong>{formatCurrency(item.value)}</strong></span>
+                    <span className="finance-rank-track" aria-hidden="true"><i style={{ width: item.share + "%" }} /></span>
+                    <span className="finance-rank-detail"><small>{Math.round(item.share)}% das despesas</small><ArrowUpRight size={14} aria-hidden="true" /></span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -344,18 +480,16 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
       </div>
 
       {/* ---------- Movimentações ---------- */}
-      <section className="finance-panel finance-transactions-section">
+      <section className="finance-panel finance-transactions-section" id="finance-history" aria-labelledby="finance-history-title">
         <div className="finance-section-header">
           <div>
-            <h2>Movimentações</h2>
+            <h2 id="finance-history-title" tabIndex={-1} ref={historyHeading}>Movimentações</h2>
             <p>
-              {visibleTransactions.length === 1
-                ? "1 registro"
-                : `${visibleTransactions.length} registros`}
+              {visibleTransactions.length === 1 ? "1 registro" : `${visibleTransactions.length} registros`}{selectedCategory === null ? " no histórico" : " neste recorte"}
             </p>
           </div>
 
-          <div className="finance-filter" role="group" aria-label="Filtrar movimentações">
+          {selectedCategory === null && <div className="finance-filter" role="group" aria-label="Filtrar movimentações">
             {(
               [
                 { value: "all", label: "Todas", count: transactions.length },
@@ -374,8 +508,16 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
                 <span>{option.count}</span>
               </button>
             ))}
-          </div>
+          </div>}
         </div>
+
+        {selectedCategory !== null && (
+          <div className="finance-history-scope">
+            <div><span>Despesas em</span><strong>{selectedCategory}</strong><small>{formatDate(start)} a {formatDate(analysisDate)}</small></div>
+            <div><span>Total da categoria</span><strong>{formatCurrency(categoryTotal)}</strong></div>
+            <button type="button" className="btn btn-ghost" onClick={() => { setSelectedCategory(null); historyHeading.current?.focus(); }}><X size={15} aria-hidden="true" /> Limpar categoria</button>
+          </div>
+        )}
 
         {transactions.length === 0 ? (
           <div className="finance-empty">
@@ -395,7 +537,7 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
         ) : visibleTransactions.length === 0 ? (
           <div className="finance-empty">
             <h3>Nada neste filtro</h3>
-            <p>Não há movimentações deste tipo registradas.</p>
+            <p>{selectedCategory === null ? "Não há movimentações deste tipo registradas." : "Não há despesas desta categoria no período selecionado."}</p>
           </div>
         ) : (
           <div className="finance-table-wrapper">
@@ -445,6 +587,9 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
                         {formatCurrency(transaction.amount)}
                       </td>
                       <td className="right">
+                        <button className="icon-btn" onClick={() => editTransaction(transaction)} aria-label={`Editar ${transaction.description}`} title="Editar transação">
+                          <Pencil size={16} />
+                        </button>
                         <button
                           className="finance-delete-button"
                           onClick={() => handleDeleteTransaction(transaction.id)}
@@ -480,7 +625,7 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
             aria-labelledby="finance-modal-title"
           >
             <div className="finance-modal-header">
-              <h2 id="finance-modal-title">Nova transação</h2>
+              <h2 id="finance-modal-title">{editingId ? "Editar transação" : "Nova transação"}</h2>
               <button
                 className="finance-close-button"
                 onClick={() => setShowForm(false)}
@@ -497,7 +642,7 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
               </div>
             )}
 
-            <form onSubmit={handleCreateTransaction}>
+            <form onSubmit={handleSaveTransaction}>
               <div className="finance-form-group">
                 <span className="finance-field-label" id="finance-type-label">
                   Tipo

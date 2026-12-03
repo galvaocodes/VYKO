@@ -395,7 +395,7 @@ export function Ring({ value, size = 132, label }: { value: number; size?: numbe
    GroupedBars — receitas x despesas por mês
 ========================================================= */
 
-export type BarDatum = { label: string; a: number; b: number };
+export type BarDatum = { label: string; detail?: string; a: number; b: number };
 
 type GroupedBarsProps = {
   data: BarDatum[];
@@ -410,16 +410,16 @@ export function GroupedBars({ data, format, aLabel, bLabel }: GroupedBarsProps) 
   return (
     <div className="bars">
       {data.map((d) => (
-        <div className="bar-col" key={d.label}>
+        <div className="bar-col" key={d.label} tabIndex={0} role="img" aria-label={`${d.detail ?? d.label}, ${aLabel}: ${format(d.a)}, ${bLabel}: ${format(d.b)}`}>
           <div className="bar-pair">
-            <span className="bar inc" style={{ height: `${(d.a / max) * 100}%` }} />
-            <span className="bar exp" style={{ height: `${(d.b / max) * 100}%` }} />
+            <span className="bar inc" style={{ height: `${(d.a / max) * 100}%`, opacity: d.a === 0 ? 0 : undefined }} />
+            <span className="bar exp" style={{ height: `${(d.b / max) * 100}%`, opacity: d.b === 0 ? 0 : undefined }} />
           </div>
 
           <span className="bar-label">{d.label}</span>
 
           <div className="bar-tip">
-            <em>{d.label}</em>
+            <em>{d.detail ?? d.label}</em>
             <span>
               <i className="dot inc" />
               {aLabel} <strong>{format(d.a)}</strong>

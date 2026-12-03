@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,6 +8,8 @@ import {
   Target,
   ListTodo,
   LoaderCircle,
+  Plus,
+  ArrowUpRight,
 } from "lucide-react";
 
 import taskService from "../../services/taskService";
@@ -27,10 +29,11 @@ type CalendarEvent = {
   description: string;
   type: "task" | "goal" | "study";
   status: string;
-  time?: string;
 };
 
 const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const FILTERS = [{ value: "all", label: "Tudo" }, { value: "task", label: "Tarefas" }, { value: "goal", label: "Metas" }, { value: "study", label: "Estudos" }] as const;
+const PRIORITIES = { low: "baixa", medium: "média", high: "alta" };
 
 function dateToKey(date: Date) {
   const year = date.getFullYear();
@@ -66,6 +69,7 @@ function pluralize(count: number, one: string, many: string) {
 function Calendar() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(dateToKey(new Date()));
+  const [view, setView] = useState<"week" | "month">("week");
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -74,6 +78,11 @@ function Calendar() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("all");
+  const [taskTitle, setTaskTitle] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -121,12 +130,12 @@ function Calendar() {
 
   const events = useMemo<CalendarEvent[]>(() => {
     const taskEvents: CalendarEvent[] = tasks
-      .filter((task) => task.due_date)
+      .filter((task) => task.due_date && task.status !== "cancelled")
       .map((task) => ({
         id: task.id,
         title: task.title,
         date: task.due_date!,
-        description: `Prioridade: ${task.priority}`,
+        description: `Prioridade ${PRIORITIES[task.priority]}`,
         type: "task",
         status: task.status,
       }));
@@ -158,18 +167,20 @@ function Calendar() {
     return [...taskEvents, ...goalEvents, ...studyEvents];
   }, [tasks, goals, sessions, subjects]);
 
+  const visibleEvents = useMemo(() => filter === "all" ? events : events.filter((event) => event.type === filter), [events, filter]);
+
   /* Índice por dia: evita varrer todos os eventos para cada célula */
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
 
-    for (const event of events) {
+    for (const event of visibleEvents) {
       const list = map.get(event.date) ?? [];
       list.push(event);
       map.set(event.date, list);
     }
 
     return map;
-  }, [events]);
+  }, [visibleEvents]);
 
   const calendarDays = useMemo(() => {
     const year = currentDate.getFullYear();
@@ -209,7 +220,7 @@ function Calendar() {
   const selectedDay = new Date(`${selectedDate}T00:00:00`);
   const todayKey = dateToKey(new Date());
 
-  const monthEvents = events.filter((event) => {
+  const monthEvents = visibleEvents.filter((event) => {
     const eventDate = new Date(`${event.date}T00:00:00`);
 
     return (
@@ -217,18 +228,57 @@ function Calendar() {
       eventDate.getFullYear() === currentDate.getFullYear()
     );
   });
+  const upcoming = visibleEvents.filter((event) => event.date > todayKey && event.status !== "completed")
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+  const weekdayOffset = (selectedDay.getDay() + 6) % 7;
+  const week = WEEKDAYS.map((label, index) => {
+    const day = new Date(selectedDay.getFullYear(), selectedDay.getMonth(), selectedDay.getDate() + index - weekdayOffset);
+    const key = dateToKey(day);
+    const items = eventsByDay.get(key) ?? [];
+    return { day, label, key, items, deadlines: items.filter((item) => item.status !== "completed").length };
+  });
+  const weekDeadlines = week.reduce((total, day) => total + day.deadlines, 0);
+  const busiestDay = Math.max(1, ...week.map((day) => day.deadlines));
+  const compactDate = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
 
-  function changeMonth(direction: number) {
-    setCurrentDate((previous) => {
-      return new Date(previous.getFullYear(), previous.getMonth() + direction, 1);
-    });
+  function selectDay(day: Date) {
+    setSelectedDate(dateToKey(day));
+    setCurrentDate(day);
+    setFeedback("");
+    setSaveError("");
+  }
+
+  function changePeriod(direction: number) {
+    if (view === "week") {
+      selectDay(new Date(selectedDay.getFullYear(), selectedDay.getMonth(), selectedDay.getDate() + direction * 7));
+      return;
+    }
+    selectDay(new Date(currentDate.getFullYear(), currentDate.getMonth() + direction, 1));
   }
 
   function goToToday() {
-    const today = new Date();
+    selectDay(new Date());
+  }
 
-    setCurrentDate(today);
-    setSelectedDate(dateToKey(today));
+  async function addTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const title = taskTitle.trim();
+    if (!title || saving) return;
+    const date = selectedDate;
+    setSaving(true);
+    setFeedback("");
+    setSaveError("");
+    try {
+      const task = await taskService.createTask({ title, due_date: date, priority: "medium" });
+      setTasks((previous) => [...previous, task]);
+      setFilter((previous) => previous === "all" ? previous : "task");
+      setTaskTitle("");
+      setFeedback(`Tarefa adicionada para ${formatDate(new Date(date + "T12:00:00"))}.`);
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : "Não foi possível adicionar a tarefa.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function getEventIcon(type: CalendarEvent["type"]) {
@@ -248,7 +298,7 @@ function Calendar() {
       <div className="calendar-header">
         <div>
           <h1>Calendário</h1>
-          <p>Tarefas, metas e sessões de estudo organizadas por dia.</p>
+          <p>Veja o que está marcado e reserve tempo para o que vem a seguir.</p>
         </div>
 
         <button className="calendar-today-button" onClick={goToToday}>
@@ -263,29 +313,62 @@ function Calendar() {
         </div>
       )}
 
-      <div className="calendar-layout">
-        <section className="calendar-main" aria-label="Calendário mensal">
+      <div className={`calendar-layout calendar-layout-${view}`}>
+        <section className="calendar-main" aria-label={view === "week" ? "Calendário semanal" : "Calendário mensal"}>
           <div className="calendar-month-header">
             <div>
               <h2>{formatMonth(currentDate)}</h2>
-              <span>{pluralize(monthEvents.length, "atividade", "atividades")} neste mês</span>
+              {!loading && !error && <span>{view === "week" ? `${pluralize(weekDeadlines, "prazo em aberto", "prazos em aberto")} na semana` : `${pluralize(monthEvents.length, "atividade", "atividades")} neste mês`}</span>}
             </div>
 
-            <div className="calendar-navigation">
-              <button aria-label="Mês anterior" onClick={() => changeMonth(-1)}>
+            <div className="calendar-view-controls">
+              <div className="segmented" role="group" aria-label="Visualização do calendário">
+                <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>Semana</button>
+                <button type="button" aria-pressed={view === "month"} onClick={() => setView("month")}>Mês</button>
+              </div>
+              <div className="calendar-navigation">
+              <button aria-label={view === "week" ? "Semana anterior" : "Mês anterior"} onClick={() => changePeriod(-1)}>
                 <ChevronLeft size={18} />
               </button>
 
-              <button aria-label="Próximo mês" onClick={() => changeMonth(1)}>
+              <button aria-label={view === "week" ? "Próxima semana" : "Próximo mês"} onClick={() => changePeriod(1)}>
                 <ChevronRight size={18} />
               </button>
+              </div>
             </div>
+          </div>
+
+          <div className="calendar-filters" role="group" aria-label="Filtrar calendário por tipo">
+            {FILTERS.map(({ value, label }) => (
+              <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value !== "all" && <i className={`legend-dot ${value}`} aria-hidden="true" />}{label}</button>
+            ))}
           </div>
 
           {loading ? (
             <div className="calendar-loading">
               <LoaderCircle className="calendar-spinner" size={20} />
               Carregando calendário...
+            </div>
+          ) : view === "week" ? (
+            <div className="calendar-week-strip">
+              {week.map(({ day, label, key, items, deadlines }) => {
+                return (
+                  <button type="button" key={key} className="calendar-week-tile" aria-pressed={key === selectedDate}
+                    aria-current={key === todayKey ? "date" : undefined}
+                    aria-label={`${formatDate(day)}, ${pluralize(deadlines, "prazo em aberto", "prazos em aberto")}, ${pluralize(items.length, "atividade registrada", "atividades registradas")}`}
+                    onClick={() => selectDay(day)}>
+                    <span>{label}</span>
+                    <strong>{day.getDate()}</strong>
+                    <span className="calendar-week-markers" aria-hidden="true">
+                      {[...new Set(items.map((item) => item.type))].map((type) => <i key={type} className={`legend-dot ${type}`} />)}
+                    </span>
+                    {!error && <span className="calendar-week-load" aria-hidden="true">
+                      <span>{deadlines}<small> {deadlines === 1 ? "prazo" : "prazos"}</small></span>
+                      <span className="calendar-load-track"><i style={{ width: `${deadlines / busiestDay * 100}%` }} /></span>
+                    </span>}
+                  </button>
+                );
+              })}
             </div>
           ) : (
             <>
@@ -318,7 +401,7 @@ function Calendar() {
                         "atividade",
                         "atividades"
                       )}`}
-                      onClick={() => setSelectedDate(day.key)}
+                      onClick={() => selectDay(day.date)}
                     >
                       <span className="calendar-day-number">
                         {day.date.getDate()}
@@ -348,20 +431,30 @@ function Calendar() {
             </>
           )}
 
-          <div className="calendar-legend">
-            <span>
-              <i className="legend-dot task" /> Tarefas
-            </span>
-            <span>
-              <i className="legend-dot goal" /> Metas
-            </span>
-            <span>
-              <i className="legend-dot study" /> Estudos
-            </span>
-          </div>
         </section>
 
-        <aside className="calendar-sidebar" aria-label="Agenda do dia">
+        <aside className="calendar-sidebar" aria-label="Prazos e agenda do dia">
+          {!loading && !error && (
+            <section className="calendar-upcoming" aria-labelledby="calendar-upcoming-title">
+              <h3 id="calendar-upcoming-title">Próximos prazos</h3>
+              {upcoming.length === 0 && <p>Nenhum prazo futuro neste filtro.</p>}
+              <ul>
+                {upcoming.map((event) => {
+                  const day = new Date(event.date + "T12:00:00");
+                  return (
+                    <li key={`${event.type}-${event.id}`}>
+                      <button className="calendar-next" type="button" onClick={() => selectDay(day)}>
+                        <time dateTime={event.date}>{compactDate.format(day)}</time>
+                        <span><strong>{event.title}</strong><small>{getEventLabel(event.type)}</small></span>
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          <div className="calendar-day-agenda">
           <div className="calendar-selected-heading">
             <span>{formatWeekday(selectedDay)}</span>
             <h3>{formatDate(selectedDay)}</h3>
@@ -371,6 +464,16 @@ function Calendar() {
               </small>
             )}
           </div>
+
+          <form className="calendar-quick-add" onSubmit={addTask}>
+            <label htmlFor="calendar-task-title">Nova tarefa para este dia</label>
+            <div>
+              <input id="calendar-task-title" placeholder="Ex.: Revisar apresentação" value={taskTitle} maxLength={120} onChange={(event) => setTaskTitle(event.target.value)} required />
+              <button type="submit" className="btn btn-primary" disabled={loading || saving || !taskTitle.trim()}><Plus size={16} aria-hidden="true" /> Adicionar</button>
+            </div>
+          </form>
+          {feedback && <p className="calendar-feedback" role="status">{feedback}</p>}
+          {saveError && <p className="calendar-feedback neg-text" role="alert">{saveError}</p>}
 
           {loading ? (
             <div className="calendar-sidebar-loading">
@@ -382,8 +485,8 @@ function Calendar() {
                 <CalendarDays size={22} />
               </div>
 
-              <strong>Dia livre</strong>
-              <p>Nenhuma tarefa, meta ou sessão de estudo para esta data.</p>
+              <strong>{error ? "Agenda indisponível" : filter === "all" ? "Dia livre" : "Sem atividades neste filtro"}</strong>
+              {!error && <p>{filter === "all" ? "Nenhum item registrado para esta data." : "Selecione Tudo para ver as outras atividades."}</p>}
             </div>
           ) : (
             <div className="calendar-events-list">
@@ -427,32 +530,6 @@ function Calendar() {
             </div>
           )}
 
-          <div className="calendar-summary">
-            <span>Resumo do mês</span>
-
-            <div>
-              <ListTodo size={15} />
-              <span>Tarefas</span>
-              <strong>
-                {monthEvents.filter((event) => event.type === "task").length}
-              </strong>
-            </div>
-
-            <div>
-              <Target size={15} />
-              <span>Metas</span>
-              <strong>
-                {monthEvents.filter((event) => event.type === "goal").length}
-              </strong>
-            </div>
-
-            <div>
-              <BookOpen size={15} />
-              <span>Estudos</span>
-              <strong>
-                {monthEvents.filter((event) => event.type === "study").length}
-              </strong>
-            </div>
           </div>
         </aside>
       </div>

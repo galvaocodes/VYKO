@@ -14,6 +14,10 @@ export const financeService = {
     return api.post<FinanceTransaction>("/finance/transactions", data);
   },
 
+  async updateTransaction(id: string, data: FinanceTransactionCreate) {
+    return api.patch<FinanceTransaction>(`/finance/transactions/${id}`, data);
+  },
+
   async getTransactions(
     startDate?: string,
     endDate?: string,

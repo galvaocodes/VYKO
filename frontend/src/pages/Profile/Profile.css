@@ -95,7 +95,7 @@
   flex: 1;
 }
 
-.profile-hero-info h1 {
+.profile-hero-info h2 {
   margin: 0 0 4px;
   overflow: hidden;
   font-size: 24px;
@@ -723,7 +723,7 @@
     font-size: 19px;
   }
 
-  .profile-hero-info h1 {
+  .profile-hero-info h2 {
     font-size: 20px;
   }
 
@@ -768,4 +768,67 @@
     left: 16px;
     bottom: 16px;
   }
+}
+
+.settings-content .profile-page {
+  container: settings-profile / inline-size;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.settings-content .profile-panel { padding: clamp(16px, 5cqi, 32px); }
+.settings-content .profile-password-layout,
+.settings-content .profile-password-fields { grid-template-columns: minmax(0, 1fr); }
+.settings-content .profile-password-layout { gap: clamp(16px, 4cqi, 24px); }
+.settings-content .profile-requirements { min-width: 0; }
+.settings-content .profile-tab { text-align: left; }
+.settings-content .profile-tab svg { flex-shrink: 0; }
+
+@container settings-profile (max-width: 480px) {
+  .profile-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-form-footer { flex-wrap: wrap; }
+  .profile-form-actions { flex-wrap: wrap; }
+  .profile-tab { padding-inline: 8px; }
+}
+
+@container settings-profile (min-width: 640px) {
+  .settings-content .profile-password-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+  }
+}
+.settings-content .profile-hero {
+  flex-wrap: wrap;
+  gap: clamp(12px, 3vw, 24px);
+  align-items: center;
+  padding: clamp(18px, 4vw, 32px);
+  background: radial-gradient(ellipse at top left, rgba(var(--bronze-rgb), .19), transparent 72%), var(--panel);
+}
+.settings-content .profile-avatar {
+  width: clamp(64px, 12vw, 96px);
+  height: clamp(64px, 12vw, 96px);
+  border: 2px solid var(--bronze-lo);
+  box-shadow: 0 0 0 5px rgba(var(--bronze-rgb), .11);
+}
+.settings-content .profile-hero-info { flex: 1 1 180px; }
+.settings-content .profile-hero-info h2 { font: 600 clamp(22px, 4vw, 33px)/1.15 var(--font-display); }
+.profile-hero-info p + p { margin-top: 4px; }
+.profile-customize { margin-top: 12px; }
+.profile-hero .profile-customize { width: auto; }
+:root[data-theme="light"] .profile-page {
+  --p-bg-raised: var(--panel-2);
+  --p-surface: var(--panel);
+  --p-surface-2: var(--panel-3);
+  --p-input: var(--bg);
+  --p-line: var(--line);
+  --p-line-strong: var(--line-strong);
+  --p-text: var(--ink);
+  --p-text-soft: var(--ink-2);
+  --p-muted: var(--ink-3);
+  --p-accent: var(--bronze-hi);
+  --p-accent-hover: var(--bronze-lo);
+  --p-on-accent: #fffaf2;
+  --p-success: var(--pos);
+  --p-danger: var(--neg);
+  --p-warning: var(--warn);
 }

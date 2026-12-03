@@ -111,7 +111,14 @@ function PasswordField({
   );
 }
 
-export default function Profile() {
+type ProfileProps = {
+  photo: string;
+  displayName: string;
+  tagline: string;
+  onCustomize: () => void;
+};
+
+export default function Profile({ photo, displayName, tagline, onCustomize }: ProfileProps) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("personal");
 
@@ -132,9 +139,6 @@ export default function Profile() {
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
 
   const loadProfile = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
-
     try {
       const data = await api.get<ProfileData>("/profile/me");
       setProfile(data);
@@ -152,7 +156,8 @@ export default function Profile() {
   }, []);
 
   useEffect(() => {
-    loadProfile();
+    const timer = window.setTimeout(() => void loadProfile(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadProfile]);
 
   useEffect(() => {
@@ -278,7 +283,7 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <main className="profile-page" aria-busy="true" aria-live="polite">
+      <div className="profile-page" aria-busy="true" aria-live="polite">
         <div className="profile-hero profile-skeleton-hero">
           <div className="skeleton skeleton-avatar" />
           <div className="skeleton-lines">
@@ -294,13 +299,13 @@ export default function Profile() {
           </div>
         </div>
         <span className="sr-only">Carregando perfil...</span>
-      </main>
+      </div>
     );
   }
 
   if (!profile) {
     return (
-      <main className="profile-page">
+      <div className="profile-page">
         <div className="profile-load-error" role="alert">
           <div className="profile-load-error-icon">
             <Info size={22} />
@@ -310,34 +315,41 @@ export default function Profile() {
           <button
             type="button"
             className="profile-button primary"
-            onClick={loadProfile}
+            onClick={() => { setLoading(true); setLoadError(""); void loadProfile(); }}
           >
             <RefreshCw size={16} />
             Tentar novamente
           </button>
         </div>
-      </main>
+      </div>
     );
   }
 
+  const avatarUrl = photo || profile.avatar_url;
+  const shownName = displayName || profile.name;
+
   return (
-    <main className="profile-page">
+    <div className="profile-page">
       <header className="profile-hero">
         <div className="profile-avatar">
-          {profile.avatar_url && profile.avatar_url !== failedAvatar ? (
+          {avatarUrl && avatarUrl !== failedAvatar ? (
             <img
-              src={profile.avatar_url}
-              alt={`Foto de ${profile.name}`}
-              onError={() => setFailedAvatar(profile.avatar_url ?? null)}
+              src={avatarUrl}
+              alt=""
+              onError={() => setFailedAvatar(avatarUrl ?? null)}
             />
           ) : (
-            <span aria-hidden="true">{getInitials(profile.name)}</span>
+            <span aria-hidden="true">{getInitials(shownName)}</span>
           )}
         </div>
 
         <div className="profile-hero-info">
-          <h1>{profile.name}</h1>
+          <h2>{shownName}</h2>
+          {tagline && <p>{tagline}</p>}
           <p>{profile.email}</p>
+          <button type="button" className="profile-button ghost profile-customize" onClick={onCustomize}>
+            Personalizar perfil
+          </button>
         </div>
 
         <span
@@ -359,7 +371,7 @@ export default function Profile() {
           onClick={() => setActiveTab("personal")}
         >
           <UserRound size={16} />
-          Dados pessoais
+          Dados da conta
           {isProfileDirty && (
             <span className="profile-tab-dot" title="Alterações não salvas" />
           )}
@@ -374,7 +386,7 @@ export default function Profile() {
           onClick={() => setActiveTab("security")}
         >
           <ShieldCheck size={16} />
-          Segurança
+          Alterar senha
         </button>
       </div>
 
@@ -597,6 +609,6 @@ export default function Profile() {
           {toast.text}
         </div>
       )}
-    </main>
+    </div>
   );
 }

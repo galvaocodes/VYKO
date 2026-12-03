@@ -57,6 +57,16 @@ def get_transactions(
     )
 
 
+@router.patch("/transactions/{transaction_id}", response_model=FinanceTransactionResponse)
+def update_transaction(
+    transaction_id: UUID,
+    data: FinanceTransactionCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return FinanceService.update_transaction(db, transaction_id, current_user.id, data)
+
+
 @router.delete(
     "/transactions/{transaction_id}",
     status_code=status.HTTP_204_NO_CONTENT,

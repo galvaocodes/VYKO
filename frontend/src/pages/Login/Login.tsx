@@ -29,10 +29,10 @@ const pillars = [
   { title: "Rotina", text: "Hábitos que cabem de verdade no seu dia." },
 ];
 
-export default function Login() {
+export default function Login({ startWithRegistration = false }: { startWithRegistration?: boolean }) {
   const { login } = useAuth();
   const pageRef = useRef<HTMLElement>(null);
-  const [showRegister, setShowRegister] = useState(false);
+  const [showRegister, setShowRegister] = useState(startWithRegistration);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -161,6 +161,7 @@ export default function Login() {
       <section className="login-side">
         <div className="login-card">
           <div className="login-heading">
+            <a className="auth-home-link" href="?">← Voltar à apresentação</a>
             <span className="login-eyebrow">Acesso</span>
             <h1>
               Bem-vindo <em>de volta.</em>

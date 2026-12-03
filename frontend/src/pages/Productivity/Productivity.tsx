@@ -15,6 +15,7 @@ import {
   ListTodo,
 } from "lucide-react";
 
+import { api } from "../../services/api";
 import taskService from "../../services/taskService";
 
 import type {
@@ -126,14 +127,21 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
   const [formStatus, setFormStatus] = useState<TaskStatus>("pending");
 
   const todayKey = keyOf(new Date());
+  const [pinnedTask, setPinnedTask] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void api.get<{ task_id: string | null }[]>(`/profile/priorities?start=${todayKey}&end=${todayKey}`)
+      .then((plans) => { if (!cancelled) setPinnedTask(plans[0]?.task_id ?? null); })
+      .catch(() => { if (!cancelled) setPinnedTask(null); });
+    return () => { cancelled = true; };
+  }, [todayKey]);
 
   /* ---------- Dados ---------- */
 
-  const loadTasks = useCallback(async (silent = false) => {
+  const loadTasks = useCallback(async () => {
     try {
-      if (!silent) setLoading(true);
-      setError("");
       setTasks(await taskService.getTasks());
+      setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível carregar as tarefas.");
     } finally {
@@ -142,7 +150,8 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
   }, []);
 
   useEffect(() => {
-    loadTasks();
+    const timer = window.setTimeout(() => void loadTasks(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadTasks]);
 
   useEffect(() => {
@@ -184,6 +193,14 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
       completedRate: counted > 0 ? Math.round((completed / counted) * 100) : 0,
     };
   }, [tasks, todayKey]);
+
+  const nextTask = useMemo(() => tasks.filter(isActive).sort((first, second) =>
+    Number(second.id === pinnedTask) - Number(first.id === pinnedTask) ||
+    (dueKey(first) ?? "9999").localeCompare(dueKey(second) ?? "9999") ||
+    priorityOrder[first.priority] - priorityOrder[second.priority] ||
+    Number(second.status === "in_progress") - Number(first.status === "in_progress") ||
+    first.title.localeCompare(second.title)
+  )[0], [tasks, pinnedTask]);
 
   const groups = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -305,7 +322,7 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
       }
 
       setModalOpen(false);
-      await loadTasks(true);
+      await loadTasks();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível salvar a tarefa.");
     } finally {
@@ -331,7 +348,7 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
       });
 
       setQuickTitle("");
-      await loadTasks(true);
+      await loadTasks();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível criar a tarefa.");
     } finally {
@@ -345,9 +362,9 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
 
     try {
       await taskService.updateTask(task.id, { status });
-      await loadTasks(true);
+      await loadTasks();
     } catch (err) {
-      await loadTasks(true);
+      await loadTasks();
       setError(err instanceof Error ? err.message : "Não foi possível atualizar a tarefa.");
     }
   }
@@ -358,7 +375,7 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
     try {
       setError("");
       await taskService.deleteTask(task.id);
-      await loadTasks(true);
+      await loadTasks();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível excluir a tarefa.");
     }
@@ -383,7 +400,7 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
           <p>Veja o que vence primeiro e mantenha o foco no que importa.</p>
         </div>
 
-        <button className="task-primary-button" onClick={openCreateModal}>
+        <button className="task-primary-button" id="module-create" onClick={openCreateModal}>
           <Plus size={16} />
           Nova tarefa
         </button>
@@ -396,6 +413,27 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
             <X size={16} />
           </button>
         </div>
+      )}
+
+      {!loading && nextTask && (
+        <section className="task-panel task-focus-card" aria-labelledby="task-focus-title">
+          <div className="task-focus-content">
+            <p id="task-focus-title">{nextTask.id === pinnedTask ? "Sua prioridade de hoje" : "Próxima tarefa sugerida"}</p>
+            <h2>{nextTask.title}</h2>
+            <div className="task-focus-details">
+              <span>{dueLabel(nextTask) || "Sem prazo"}</span>
+              <span>{priorityLabels[nextTask.priority]}</span>
+              {nextTask.status === "in_progress" && <span>{statusLabels[nextTask.status]}</span>}
+            </div>
+            {nextTask.description && <p className="task-focus-description">{nextTask.description}</p>}
+          </div>
+          <div className="task-focus-actions">
+            <button className="task-primary-button" disabled={saving} onClick={() => handleStatusChange(nextTask, nextTask.status === "in_progress" ? "completed" : "in_progress")}>
+              {nextTask.status === "in_progress" ? "Concluir tarefa" : "Iniciar tarefa"}
+            </button>
+            <button className="task-secondary-button" onClick={() => openEditModal(nextTask)}>Ver detalhes</button>
+          </div>
+        </section>
       )}
 
       {/* ---------- Indicadores ---------- */}
@@ -426,7 +464,8 @@ function Productivity({ startWithTaskForm = false }: { startWithTaskForm?: boole
       </section>
 
       {/* ---------- Lista ---------- */}
-      <section className="task-panel productivity-content">
+      <section className="task-panel productivity-content" aria-labelledby="task-list-title">
+        <h2 className="task-list-title" id="task-list-title">Minhas tarefas</h2>
         <form className="task-quick-add" onSubmit={handleQuickAdd}>
           <input
             type="text"

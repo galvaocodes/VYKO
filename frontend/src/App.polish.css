@@ -164,7 +164,7 @@
 }
 .goal-date-shortcuts button:hover { border-color: var(--accent); color: var(--text-primary); }
 
-.goal-modal form input[type="date"] { color-scheme: dark; }
+.goal-modal form input[type="date"] { color-scheme: inherit; }
 
 /* ---------- Mobile ---------- */
 

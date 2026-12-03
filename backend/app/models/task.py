@@ -1,6 +1,6 @@
 
 from datetime import date, datetime, timezone
-from uuid import uuid4
+from uuid import UUID as PythonUUID, uuid4
 
 from sqlalchemy import (
     CheckConstraint,
@@ -81,4 +81,16 @@ class Task(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+
+class DailyPriority(Base):
+    __tablename__ = "daily_priorities"
+
+    user_id: Mapped[PythonUUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    task_id: Mapped[PythonUUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True
     )

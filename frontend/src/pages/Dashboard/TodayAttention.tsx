@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Activity, CalendarDays, Check, ListTodo } from "lucide-react";
 import { Surface } from "../../components/Charts/Charts";
+import { api } from "../../services/api";
 import habitService from "../../services/habitService";
 import taskService from "../../services/taskService";
 import type { Habit } from "../../types/habit";
@@ -39,6 +40,23 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [syncing, setSyncing] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    api.get<{ day: string; task_id: string | null }[]>(`/profile/priorities?start=${today}&end=${tomorrow}`)
+      .then((remote) => {
+        if (cancelled) return;
+        const local = readPlans(planKey).filter((plan) => !remote.some((row) => row.day === plan.date));
+        const merged = [...local, ...remote.flatMap((row) => row.task_id ? [{ date: row.day, taskId: row.task_id }] : [])];
+        setPlans(merged);
+      })
+      .catch(() => {
+        if (!cancelled) setNotice("Sincronização indisponível. Confira sua prioridade antes de sair.");
+      })
+      .finally(() => { if (!cancelled) setSyncing(false); });
+    return () => { cancelled = true; };
+  }, [planKey, today, tomorrow]);
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -65,44 +83,45 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
     return () => { cancelled = true; };
   }, [today]);
 
-  const datedTasks = tasks.filter((task) => task.due_date && (task.status === "pending" || task.status === "in_progress"));
+  const active = tasks.filter((task) => task.status === "pending" || task.status === "in_progress");
   const todayTaskId = plans.find((plan) => plan.date === today)?.taskId;
-  const plannedToday = datedTasks.find((task) => task.id === todayTaskId && task.due_date === today);
-  const due = datedTasks.filter((task) => task.due_date! <= today).sort((a, b) =>
-    Number(b.id === plannedToday?.id) - Number(a.id === plannedToday?.id) ||
-    a.due_date!.localeCompare(b.due_date!) || priority[a.priority] - priority[b.priority]);
-  const next = datedTasks.filter((task) => task.due_date! > today).sort((a, b) => a.due_date!.localeCompare(b.due_date!))[0];
-  const tomorrowTasks = datedTasks.filter((task) => task.due_date === tomorrow);
   const tomorrowTaskId = plans.find((plan) => plan.date === tomorrow)?.taskId;
-  const plannedTomorrow = tomorrowTasks.find((task) => task.id === tomorrowTaskId);
-  const options = [...tomorrowTasks, ...due].filter((task) => task.id !== plannedTomorrow?.id);
+  const plannedTomorrow = active.find((task) => task.id === tomorrowTaskId);
+  const ordered = [...active].sort((a, b) =>
+    (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") ||
+    priority[a.priority] - priority[b.priority] || a.title.localeCompare(b.title));
+  const due = ordered.filter((task) => task.id === todayTaskId || (task.due_date && task.due_date <= today))
+    .sort((a, b) => Number(b.id === todayTaskId) - Number(a.id === todayTaskId));
+  const next = ordered.find((task) => task.id !== todayTaskId && task.due_date && task.due_date > today);
 
-  async function planForTomorrow(task: Task, pin: boolean) {
+  async function planForTomorrow(taskId: string) {
+    if (busy || syncing) return;
     setBusy(true);
     setError("");
     setNotice("");
+    const updated = plans.filter((plan) => plan.date === today);
+    if (taskId) updated.push({ date: tomorrow, taskId });
     try {
-      if (task.due_date !== tomorrow) {
-        const updated = await taskService.updateTask(task.id, { due_date: tomorrow });
-        setTasks((items) => items.map((item) => item.id === task.id ? updated : item));
-        onComplete();
+      await api.patch("/profile/priorities", { day: tomorrow, task_id: taskId || null });
+      setPlans(updated);
+      setNotice(taskId ? "Prioridade salva na sua conta." : "Prioridade removida.");
+      try {
+        localStorage.setItem(planKey, JSON.stringify(updated));
+      } catch {
+        // A conta já tem a escolha. A cópia local é opcional.
       }
-      if (pin) {
-        const nextPlans = [...readPlans(planKey).filter((plan) => plan.date === today), { date: tomorrow, taskId: task.id }];
-        try {
-          localStorage.setItem(planKey, JSON.stringify(nextPlans));
-        } catch {
-          setError("A tarefa está marcada para amanhã, mas este navegador não conseguiu salvar a prioridade.");
-          return;
-        }
-        setPlans(nextPlans);
-      }
-      setNotice(pin ? `Prioridade de amanhã: ${task.title}.` : `${task.title} foi movida para amanhã.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível reagendar a tarefa.");
+      setError(cause instanceof Error ? cause.message : "Não foi possível salvar a prioridade.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function deadline(task: Task) {
+    if (!task.due_date) return "Sem prazo";
+    if (task.due_date === today) return "Vence hoje";
+    const date = new Date(task.due_date + "T12:00:00").toLocaleDateString("pt-BR");
+    return task.due_date < today ? `Atrasada desde ${date}` : `Prazo em ${date}`;
   }
 
   async function complete(kind: "task" | "habit", id: string, title: string) {
@@ -144,9 +163,15 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
             {due.slice(0, 3).map((task, index) => (
               <li key={task.id} className={index === 0 ? "attention-first" : undefined}>
                 <ListTodo size={17} aria-hidden="true" />
-                <div><strong>{task.title}</strong><span className={task.due_date! < today ? "neg-text" : undefined}>{task.id === plannedToday?.id ? "Sua prioridade de hoje · " : index === 0 ? "Comece por aqui · " : ""}{task.due_date! < today ? "Tarefa atrasada" : "Vence hoje"}{task.priority === "high" ? " · Prioridade alta" : ""}</span></div>
+                <div>
+                  <strong>{task.title}</strong>
+                  <span className={task.due_date && task.due_date < today ? "neg-text" : undefined}>
+                    {task.id === todayTaskId ? "Sua prioridade · " : index === 0 ? "Comece por aqui · " : ""}
+                    {deadline(task)}{task.priority === "high" ? " · Prioridade alta" : ""}
+                  </span>
+                </div>
                 <div className="attention-actions">
-                  <button type="button" className="icon-btn" disabled={busy} title="Mover para amanhã" aria-label={`Mover para amanhã: ${task.title}`} onClick={() => void planForTomorrow(task, false)}><CalendarDays size={16} aria-hidden="true" /></button>
+                  <button type="button" className="icon-btn" disabled={busy || syncing} title="Priorizar amanhã" aria-label={`Priorizar amanhã: ${task.title}`} onClick={() => planForTomorrow(task.id)}><CalendarDays size={16} aria-hidden="true" /></button>
                   <button type="button" className="icon-btn" disabled={busy} aria-label={`Concluir tarefa: ${task.title}`} onClick={() => void complete("task", task.id, task.title)}><Check size={17} aria-hidden="true" /></button>
                 </div>
               </li>
@@ -171,25 +196,16 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
             <button type="button" className="link" onClick={() => onNavigate("Calendário")}>Calendário</button>
           </div>
         </div>
-        {(due.length > 0 || tomorrowTasks.length > 0) && (
+        {!loading && active.length > 0 && (
           <section className="attention-plan" aria-labelledby="attention-tomorrow">
             <h3 id="attention-tomorrow"><CalendarDays size={17} aria-hidden="true" /> Amanhã</h3>
-            {plannedTomorrow && <div className="attention-saved"><Check size={16} aria-hidden="true" /><div><span>Prioridade definida</span><strong>{plannedTomorrow.title}</strong></div></div>}
-            {options.length > 0 && (
-              <>
-                <p>{plannedTomorrow ? "Quer começar por outra tarefa?" : "Escolha por onde começar."}</p>
-                <ul className="attention-options">
-                  {options.map((task) => (
-                    <li key={task.id}>
-                      <button type="button" disabled={busy} onClick={() => void planForTomorrow(task, true)}>
-                        <span><strong>{task.title}</strong><small>{task.due_date === tomorrow ? "Definir como prioridade" : "Mover e definir como prioridade"}</small></span>
-                        <CalendarDays size={16} aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+            <label htmlFor="tomorrow-priority">Por onde você quer começar?</label>
+            <select disabled={busy || syncing} id="tomorrow-priority" value={plannedTomorrow?.id ?? ""} onChange={(event) => planForTomorrow(event.target.value)}>
+              <option value="">Sem prioridade definida</option>
+              {ordered.map((task) => <option key={task.id} value={task.id}>{task.title} · {deadline(task)}</option>)}
+            </select>
+            <p>Essa tarefa aparece primeiro amanhã. O prazo original é mantido.</p>
+            {plannedTomorrow && <strong>{deadline(plannedTomorrow)}</strong>}
           </section>
         )}
       </div>

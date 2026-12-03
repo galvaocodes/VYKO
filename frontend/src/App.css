@@ -342,7 +342,7 @@
   justify-content: space-between;
   gap: 20px;
   padding: 0 40px;
-  background: rgba(14, 13, 11, .72);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
@@ -1926,4 +1926,73 @@
     height: auto !important;
     flex: none !important;
   }
+}:root[data-theme="light"] .metal {
+  background-image: linear-gradient(180deg, var(--ink), var(--ink-2));
 }
+:root[data-theme="light"] .vyko-nav-item:hover,
+:root[data-theme="light"] .menu-item:hover { background: var(--panel-3); }
+
+.quick-dialog {
+  width: min(440px, calc(100% - 32px));
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xl);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+.quick-dialog::backdrop { background: rgba(12, 10, 8, .62); backdrop-filter: blur(9px); }
+.quick-dialog header, .quick-row { display: flex; align-items: center; gap: 14px; }
+.quick-dialog header { justify-content: space-between; margin-bottom: 12px; }
+.quick-row {
+  width: 100%; padding: 16px 12px; border: 0; border-radius: var(--r-md);
+  color: var(--ink); background: transparent; font: inherit; cursor: pointer;
+}
+.quick-row:hover, .quick-row:focus-visible { background: var(--panel-3); }
+.quick-row svg, .review-grid svg { color: var(--bronze-hi); }
+.quick-row svg:last-child { margin-left: auto; }
+.first-steps p, .review-grid small { color: var(--ink-2); }
+.quick-grid, .review-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px; margin-top: 16px;
+}
+.weekly-review summary { cursor: pointer; font-weight: 600; }
+.review-grid button {
+  display: grid; align-content: start; gap: 8px; padding: 18px;
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--panel-2); color: var(--ink); text-align: left;
+  font: inherit; cursor: pointer; overflow-wrap: anywhere;
+}
+.review-grid button:hover { border-color: var(--bronze); }
+.review-grid strong { font-size: 24px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.attention-plan select {
+  display: block; min-width: 0; width: 100%; margin-block: 10px;
+  padding: 12px; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm); font: inherit;
+}
+.attention-plan { min-width: 0; }
+:root[data-compact="true"] .vyko-nav-item { min-height: 34px; }
+:root[data-compact="true"] :is(.card, .study-panel, .habit-panel, .task-panel, .goals-panel) { padding: 16px; }
+:root[data-compact="true"] :is(.studies-page, .habits-page, .productivity-page, .goals-page) { gap: 12px; }
+
+.dashboard-recommendations h2 { font: 650 19px/1.25 var(--font-display); margin-bottom: 14px; }
+.recommendation-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.recommendation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: linear-gradient(140deg, rgba(var(--bronze-rgb), .08), transparent 78%), var(--panel);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.recommendation:hover { border-color: var(--bronze); }
+.recommendation svg { margin-top: 2px; color: var(--bronze-hi); }
+.recommendation span { display: grid; gap: 5px; overflow-wrap: anywhere; }
+.recommendation small { color: var(--ink-2); font-size: 13px; }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import {
   Target,
   Plus,
@@ -146,16 +146,26 @@ function formatError(error: unknown) {
 }
 
 function ProgressRing({ value }: { value: number }) {
+  const gradientId = useId();
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (value / 100) * circumference;
 
   return (
     <div className="goals-ring" role="img" aria-label={`Progresso geral: ${value}%`}>
-      <svg viewBox="0 0 108 108">
+      <svg viewBox="0 0 108 108" aria-hidden="true">
+        <defs>
+          <linearGradient id={gradientId} x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="var(--bronze)" />
+            <stop offset="55%" stopColor="var(--bronze-hi)" />
+            <stop offset="100%" stopColor="var(--ink)" />
+          </linearGradient>
+        </defs>
         <circle className="goals-ring-track" cx="54" cy="54" r={radius} />
         <circle
           className="goals-ring-fill"
+          style={{ stroke: `url(#${gradientId})` }}
+          visibility={value > 0 ? "visible" : "hidden"}
           cx="54"
           cy="54"
           r={radius}
@@ -163,21 +173,21 @@ function ProgressRing({ value }: { value: number }) {
           strokeDashoffset={offset}
         />
       </svg>
-      <strong>{value}%</strong>
+      <div className="goals-ring-label"><strong>{value}%</strong><span>Progresso médio</span></div>
     </div>
   );
 }
 
 /* ---------- Página ---------- */
 
-export default function Goals() {
+export default function Goals({ startWithForm = false }: { startWithForm?: boolean }) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
 
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(startWithForm);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [goalToDelete, setGoalToDelete] = useState<Goal | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -190,11 +200,10 @@ export default function Goals() {
   // valor temporário do slider enquanto a pessoa arrasta
   const [drafts, setDrafts] = useState<Record<string, number>>({});
 
-  async function loadGoals(silent = false) {
+  async function loadGoals() {
     try {
-      if (!silent) setLoading(true);
-      setError("");
       setGoals(await goalService.getGoals());
+      setError("");
     } catch (err) {
       setError(formatError(err));
     } finally {
@@ -203,7 +212,8 @@ export default function Goals() {
   }
 
   useEffect(() => {
-    loadGoals();
+    const timer = window.setTimeout(() => void loadGoals(), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -335,7 +345,7 @@ export default function Goals() {
 
       setShowForm(false);
       setEditingGoal(null);
-      await loadGoals(true);
+      await loadGoals();
     } catch (err) {
       setError(formatError(err));
     } finally {
@@ -359,7 +369,7 @@ export default function Goals() {
       if (message) setToast(message);
     } catch (err) {
       setError(formatError(err));
-      loadGoals(true);
+      loadGoals();
     }
   }
 
@@ -388,7 +398,7 @@ export default function Goals() {
       await goalService.deleteGoal(goalToDelete.id);
       setGoalToDelete(null);
       setToast("Meta excluída");
-      await loadGoals(true);
+      await loadGoals();
     } catch (err) {
       setError(formatError(err));
     } finally {
@@ -423,7 +433,7 @@ export default function Goals() {
           <p>Defina o que importa, acompanhe o avanço e celebre cada conquista.</p>
         </div>
 
-        <button type="button" className="goals-create-button" onClick={openCreateForm}>
+        <button type="button" className="goals-create-button" id="module-create" onClick={openCreateForm}>
           <Plus size={18} />
           Nova meta
         </button>
@@ -441,30 +451,34 @@ export default function Goals() {
       {/* PAINEL GERAL */}
       <section className="goals-dashboard">
         <article className="goals-panel goals-panel-main">
-          <ProgressRing value={summary.average} />
-
-          <div className="goals-panel-text">
+          <header className="goals-panel-text">
             <h2>Progresso geral</h2>
-            <p>{insight}</p>
+            <p>Média do avanço das suas metas, incluindo as concluídas.</p>
+          </header>
+
+          <ProgressRing value={summary.average} />
+          <p className="goals-overview-note">{insight}</p>
 
             <ul className="goals-mini-stats">
               <li>
                 <Trophy size={15} />
-                <strong>{summary.completed}</strong> concluídas
+                <span>Concluídas</span>
+                <strong>{summary.completed}</strong>
               </li>
               <li>
                 <Clock3 size={15} />
-                <strong>{summary.inProgress}</strong> em andamento
+                <span>Em andamento</span>
+                <strong>{summary.inProgress}</strong>
               </li>
               <li className={summary.overdue > 0 ? "is-danger" : ""}>
                 <AlertTriangle size={15} />
-                <strong>{summary.overdue}</strong> atrasadas
+                <span>Atrasadas</span>
+                <strong>{summary.overdue}</strong>
               </li>
             </ul>
-          </div>
         </article>
 
-        <article className="goals-panel">
+        <article className="goals-panel goals-deadlines">
           <h2>Próximos prazos</h2>
 
           {upcoming.length === 0 ? (
@@ -477,11 +491,13 @@ export default function Goals() {
                 const deadline = getDeadline(goal);
                 return (
                   <li key={goal.id}>
-                    <div>
-                      <strong>{goal.title}</strong>
-                      <span>{formatDate(goal.target_date)}</span>
-                    </div>
-                    <em className={`goal-chip tone-${deadline.tone}`}>{deadline.label}</em>
+                    <button type="button" onClick={() => openEditForm(goal)} aria-label={`Editar meta ${goal.title}`}>
+                      <div>
+                        <strong>{goal.title}</strong>
+                        <span>{formatDate(goal.target_date)}</span>
+                      </div>
+                      <em className={`goal-chip tone-${deadline.tone}`}>{deadline.label}</em>
+                    </button>
                   </li>
                 );
               })}
@@ -665,7 +681,9 @@ export default function Goals() {
 
                   {isOpen && (
                     <div className="goal-progress-control">
+                      <label className="goal-progress-caption" htmlFor={`goal-progress-${goal.id}`}>Atualizar progresso</label>
                       <input
+                        id={`goal-progress-${goal.id}`}
                         type="range"
                         min="0"
                         max="100"
@@ -688,7 +706,7 @@ export default function Goals() {
                           type="button"
                           onClick={() => setProgress(goal, goal.progress + 10)}
                         >
-                          +10%
+                          Avançar 10 pontos
                         </button>
                         {goal.status === "pending" && (
                           <button
