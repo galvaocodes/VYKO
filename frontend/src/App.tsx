@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "./contexts/AuthContext";
+import DashboardGuide from "./pages/Dashboard/DashboardGuide";
 import TodayAttention from "./pages/Dashboard/TodayAttention";
 import Landing from "./pages/Landing/Landing";
 import Login from "./pages/Login/Login";
@@ -822,6 +823,7 @@ function App() {
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
   const [habitSummary, setHabitSummary] = useState<HabitSummary>(emptyHabitSummary);
   const [studySummary, setStudySummary] = useState<StudySummary>(emptyStudySummary);
+  const [guideDataOwner, setGuideDataOwner] = useState<string | null>(null);
   const [summaryRevision, setSummaryRevision] = useState(0);
   const [taskSummary, setTaskSummary] = useState<TaskSummary>(emptyTaskSummary);
   const [goalSummary, setGoalSummary] = useState<GoalSummary>(emptyGoalSummary);
@@ -957,6 +959,10 @@ function App() {
 
       if (cancelled) return;
 
+      setGuideDataOwner([habits, studies, tasks, goals].every((result) => result.status === "fulfilled")
+        ? String(user?.id ?? "")
+        : null);
+
       if (habits.status === "fulfilled") setHabitSummary(habits.value);
       else console.error("Erro ao carregar hábitos:", habits.reason);
 
@@ -975,7 +981,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activePage, isAuthenticated, summaryRevision, dayKey]);
+  }, [activePage, isAuthenticated, summaryRevision, dayKey, user?.id]);
 
   useEffect(() => {
     if (!isAuthenticated || activePage !== "Dashboard") return;
@@ -1122,9 +1128,17 @@ function App() {
       detail: `“${inactiveGoal.title}” está há pelo menos 14 dias sem atualização.`, icon: Target,
     });
   }
-  const startingOut = !hasTransactions && !financeLoading && !financeError &&
+  const startingOut = guideDataOwner === String(user?.id ?? "") && !hasTransactions && !financeLoading && !financeError &&
     taskSummary.total === 0 && habitSummary.active === 0 && studySummary.subjects_count === 0 &&
     dashboardGoals?.length === 0;
+
+  const guideTopics = {
+    task: { topic: "Minha rotina", instruction: "Anote uma tarefa que precisa fazer e escolha um prazo, se houver. Depois veja quando ela aparece nas prioridades.", done: taskSummary.total > 0 },
+    habit: { topic: "Meus hábitos", instruction: "Comece com um hábito simples, como ler 10 páginas. Marque a conclusão quando fizer a atividade.", done: habitSummary.total > 0 },
+    transaction: { topic: "Meu dinheiro", instruction: "Registre uma receita ou despesa com valor e categoria para começar a montar o retrato do mês.", done: hasTransactions },
+    subject: { topic: "Meus estudos", instruction: "Cadastre uma matéria. Em seguida, escolha um objetivo e uma duração para sua primeira sessão de foco.", done: studySummary.subjects_count > 0 },
+    goal: { topic: "Minhas metas", instruction: "Escolha algo que queira alcançar. Você pode definir um prazo e atualizar o progresso ao longo do caminho.", done: Boolean(dashboardGoals?.length) },
+  };
 
   const renderDashboard = () => (
     <div className="dashboard">
@@ -1165,19 +1179,18 @@ function App() {
         </p>
       )}
 
-      {startingOut && (
-        <section className="card first-steps">
-          <h2>O que você quer organizar primeiro?</h2>
-          <p>Escolha uma ação para começar. Seu painel vai se adaptar aos seus registros.</p>
-          <div className="quick-grid">
-            {quickActions.map((action) => (
-              <button className="btn btn-ghost" key={action.create} onClick={() => openQuickAction(action)}>
-                <action.icon size={18} /> {action.label}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      <DashboardGuide
+        key={user?.id}
+        userId={String(user?.id ?? "")}
+        startingOut={startingOut}
+        items={quickActions.map((action) => ({
+          id: action.create,
+          action: action.label,
+          icon: action.icon,
+          ...guideTopics[action.create],
+          onSelect: () => openQuickAction(action),
+        }))}
+      />
 
       <TodayAttention
         key={`${user?.id}:${toKey(today)}`}
