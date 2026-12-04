@@ -229,25 +229,25 @@
   .landing-meter span { width: var(--w); }
   .landing-toast { display: none; }
 }
-/* Tema bronze */
+/* Tema bronze escuro */
 .vyko-landing {
-  --site-bg: #1f1611;
-  --surface: #261b14;
-  --surface-2: #2e2018;
-  --surface-deep: #231912;
-  --block: #231912ee;
-  background: #1f1611;
+  --site-bg: #150f0b;
+  --surface: #1b130e;
+  --surface-2: #221911;
+  --surface-deep: #18100c;
+  --block: #18100cee;
+  background: #150f0b;
 }
 .vyko-landing::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(ellipse 70% 60% at 15% 85%, #5c3a28 0%, transparent 70%),
-    radial-gradient(ellipse 60% 50% at 95% 5%, #3b281d 0%, transparent 65%),
-    linear-gradient(160deg, #2a1d16, #1c1410);
+    radial-gradient(ellipse 70% 60% at 15% 85%, #3d2518 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 95% 5%, #261710 0%, transparent 65%),
+    linear-gradient(160deg, #1d130e, #120c09);
 }
 .vyko-landing::after { opacity: .07; }
-.landing-header { background: #1f1611b3; }
-.landing-tools { background: radial-gradient(ellipse at 85% 0%, #5a3a2a40, transparent 60%), #261b14f2; }
-.landing-cells li { background: #261b14; }
-.landing-cta { background: radial-gradient(ellipse at 50% 120%, #935f365e, transparent 65%), linear-gradient(160deg, #2c2018f5, #231912f5); }
-.landing-footer { background: #1b130ff5; }
+.landing-header { background: #150f0bb3; }
+.landing-tools { background: radial-gradient(ellipse at 85% 0%, #3d25182e, transparent 60%), #1b130ef2; }
+.landing-cells li { background: #1b130e; }
+.landing-cta { background: radial-gradient(ellipse at 50% 120%, #7a4a2c52, transparent 65%), linear-gradient(160deg, #21170ff5, #18100cf5); }
+.landing-footer { background: #110b08f5; }
