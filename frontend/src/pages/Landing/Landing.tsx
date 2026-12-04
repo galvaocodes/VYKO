@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Activity, ArrowRight, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Target, Wallet, type LucideIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Activity, ArrowRight, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Target, Wallet } from "lucide-react";
+import Showcase from "./Showcase";
 import "./Landing.css";
 
 const modules = [
@@ -108,7 +109,7 @@ function WaterBackground() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const reduce = prefersReduced();
+    // O fundo SEMPRE anima, mesmo com "reduzir movimento" ligado no sistema.
     const LEVELS = 10, FREQ = 1 / 360, SIGMA = 150;
     let CELL = 18, width = 0, height = 0, cols = 0, rows = 0;
     let field = new Float32Array(0);
@@ -127,7 +128,8 @@ function WaterBackground() {
     };
 
     const draw = (t: number) => {
-      const ox = t * 0.02, oy = t * 0.011, z = t * 0.00015;
+      // velocidade da "água": deriva (ox, oy) em px/ms e evolução do relevo (z)
+      const ox = t * 0.03, oy = t * 0.017, z = t * 0.00028;
       for (let k = ripples.length - 1; k >= 0; k--) if (t - ripples[k].t0 > 2800) ripples.splice(k, 1);
 
       for (let j = 0; j < rows; j++) {
@@ -216,13 +218,6 @@ function WaterBackground() {
     const onDown = (e: PointerEvent) => { ripples.push({ x: e.clientX, y: e.clientY, t0: performance.now() }); };
 
     resize();
-    if (reduce) {
-      draw(0);
-      const onResize = () => { resize(); draw(0); };
-      window.addEventListener("resize", onResize);
-      return () => window.removeEventListener("resize", onResize);
-    }
-
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
@@ -260,10 +255,6 @@ function Spark({ points }: { points: number[] }) {
   );
 }
 
-function Meter({ value, label }: { value: number; label: string }) {
-  return <div className="landing-meter" role="img" aria-label={label}><span style={{ "--w": `${value}%` } as CSSProperties} /></div>;
-}
-
 function SpendChart() {
   const uid = useId().replace(/:/g, "");
   const data = [0, 380, 700, 1100, 1660];
@@ -291,7 +282,7 @@ function SpendChart() {
   );
 }
 
-/* ---------- dashboard do hero: vivo ---------- */
+/* ---------- dashboard do hero ---------- */
 function HeroApp() {
   const [tasks, setTasks] = useState(initialTasks);
   const [auto, setAuto] = useState(true);
@@ -387,72 +378,6 @@ function HeroApp() {
   );
 }
 
-/* ---------- blocos de funcionalidade ---------- */
-function Feature({ icon: Icon, label, title, text, points, reverse, children }: {
-  icon: LucideIcon; label: string; title: string; text: string; points: string[]; reverse?: boolean;
-  children: (inView: boolean) => ReactNode;
-}) {
-  const [ref, inView] = useInView<HTMLDivElement>(0.3);
-  return (
-    <div className="landing-feature landing-block" ref={ref} data-in={inView} data-reverse={reverse ? "true" : "false"} onPointerMove={spotlight}>
-      <div className="landing-feature-copy">
-        <span className="landing-feature-label"><Icon size={16} aria-hidden="true" />{label}</span>
-        <h3>{title}</h3>
-        <p>{text}</p>
-        <ul>{points.map((p) => <li key={p}><Check size={14} aria-hidden="true" />{p}</li>)}</ul>
-      </div>
-      <div className="landing-feature-visual">{children(inView)}</div>
-    </div>
-  );
-}
-
-function FocusVisual({ active }: { active: boolean }) {
-  const [left, setLeft] = useState(1500);
-  useEffect(() => {
-    if (!active || prefersReduced()) return;
-    const id = setInterval(() => setLeft((l) => (l <= 1 ? 1500 : l - 1)), 1000);
-    return () => clearInterval(id);
-  }, [active]);
-  const mm = String(Math.floor(left / 60)).padStart(2, "0");
-  const ss = String(left % 60).padStart(2, "0");
-  return (
-    <div className="landing-ui landing-focus">
-      <div className="landing-ring-wrap">
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle cx="60" cy="60" r="52" fill="none" stroke="#fff0d61f" strokeWidth="6" />
-          <circle className="landing-ring-arc" cx="60" cy="60" r="52" fill="none" stroke="#efd1a6" strokeWidth="6" strokeLinecap="round" strokeDasharray="326.7" strokeDashoffset={326.7 * (1 - left / 1500)} transform="rotate(-90 60 60)" />
-        </svg>
-        <div><strong>{mm}:{ss}</strong><small>Sessão de foco</small></div>
-      </div>
-      <div className="landing-focus-side">
-        <small>Matéria</small>
-        <b>Design de produto</b>
-        <small>Objetivo</small>
-        <b>Revisar fundamentos de design</b>
-        <small>Tempo estudado: 4h 25min de 5h</small>
-        <Meter value={88} label="88% da meta semanal" />
-      </div>
-    </div>
-  );
-}
-
-function BudgetVisual({ active }: { active: boolean }) {
-  const value = useCountUp(840, active, 1500);
-  const cats: [string, number, number][] = [["Moradia", 880, 100], ["Alimentação", 410, 47], ["Transporte", 220, 25], ["Lazer", 150, 17]];
-  return (
-    <div className="landing-ui">
-      <header><h4>Restantes no orçamento</h4><small>Limite R$ 2.500</small></header>
-      <p className="landing-big">R$ {Math.round(value)}</p>
-      <Meter value={66} label="R$ 1.660 de R$ 2.500 usados" />
-      <ul className="landing-cats">
-        {cats.map(([n, v, w], i) => (
-          <li key={n} style={{ "--i": i, "--w": `${w}%` } as CSSProperties}><span>{n}</span><i><b /></i><small>R$ {v}</small></li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export default function Landing({ logo }: { logo: ReactNode }) {
   return (
     <div className="vyko-landing" id="inicio">
@@ -489,57 +414,7 @@ export default function Landing({ logo }: { logo: ReactNode }) {
           </div>
         </section>
 
-        <section className="landing-section" id="rotina" aria-labelledby="journey-title">
-          <div className="landing-wrap">
-            <header className="landing-heading">
-              <h2 id="journey-title">Um dia no VYKO</h2>
-              <p>Da primeira tarefa à última despesa, veja como o painel acompanha a rotina.</p>
-            </header>
-
-            <div className="landing-features">
-              <Feature
-                icon={CalendarDays} label="Planejar"
-                title="Comece pelo que precisa da sua atenção."
-                text="Veja o que vence hoje, conclua hábitos direto no painel e escolha por onde começar amanhã."
-                points={["Tarefas por prazo, prioridade e status", "Hábitos concluídos direto no painel", "Prioridade de amanhã definida"]}
-              >
-                {(inView) => (
-                  <div className="landing-ui">
-                    <header><h4>Prioridade de hoje</h4><small>Revisar a apresentação</small></header>
-                    <ul className="landing-rows">
-                      {initialTasks.map((t) => (
-                        <li key={t.id}><span className="landing-check" data-on={t.done}>{t.done && <Check size={11} aria-hidden="true" />}</span><span>{t.name}</span><em data-level={t.level}>{t.level}</em><small>{t.tag}</small></li>
-                      ))}
-                    </ul>
-                    <div className="landing-week" aria-label="Hábitos: 4 de 7 dias">
-                      {["S", "T", "Q", "Q", "S", "S", "D"].map((d, i) => (
-                        <span key={i} data-on={inView && i < 4} style={{ "--i": i } as CSSProperties}>{i < 4 ? <Check size={11} aria-hidden="true" /> : d}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </Feature>
-
-              <Feature
-                reverse icon={GraduationCap} label="Focar"
-                title="Dê um propósito ao seu tempo de foco."
-                text="Escolha uma matéria, defina o que quer concluir e use o cronômetro. Suas sessões ficam no histórico."
-                points={["Matéria e objetivo definidos antes de começar", "Cronômetro com sessões salvas", "Meta semanal de horas de estudo"]}
-              >
-                {(inView) => <FocusVisual active={inView} />}
-              </Feature>
-
-              <Feature
-                icon={Wallet} label="Revisar"
-                title="Entenda o mês antes de decidir o próximo gasto."
-                text="Registre uma despesa, confira quanto ainda cabe no orçamento e descubra quais categorias mais pesam."
-                points={["Entradas, saídas e limite do mês", "Quanto ainda cabe no orçamento", "Categorias que mais pesam"]}
-              >
-                {(inView) => <BudgetVisual active={inView} />}
-              </Feature>
-            </div>
-          </div>
-        </section>
+        <Showcase />
 
         <section className="landing-tools" id="ferramentas" aria-labelledby="tools-title">
           <div className="landing-wrap landing-tools-inner">
