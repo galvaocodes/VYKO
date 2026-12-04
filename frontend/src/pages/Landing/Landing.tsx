@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Activity, ArrowRight, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Target, Wallet, type LucideIcon } from "lucide-react";
 import "./Landing.css";
 
@@ -23,6 +23,148 @@ const steps = [
   { title: "Comece por uma área", text: "Escolha a que mais ajuda agora: tarefas, estudos ou finanças." },
   { title: "Volte amanhã", text: "Seu histórico fica guardado e o dia seguinte começa organizado." },
 ];
+
+/* Linhas topográficas animadas: campo de ruído + marching squares, reage ao mouse */
+const hash3 = (x: number, y: number, z: number) => {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+};
+const fade = (t: number) => t * t * (3 - 2 * t);
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+function vnoise(x: number, y: number, z: number) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = fade(x - xi), yf = fade(y - yi), zf = fade(z - zi);
+  const c = (dx: number, dy: number, dz: number) => hash3(xi + dx, yi + dy, zi + dz);
+  return mix(
+    mix(mix(c(0, 0, 0), c(1, 0, 0), xf), mix(c(0, 1, 0), c(1, 1, 0), xf), yf),
+    mix(mix(c(0, 0, 1), c(1, 0, 1), xf), mix(c(0, 1, 1), c(1, 1, 1), xf), yf),
+    zf,
+  );
+}
+const fbm = (x: number, y: number, z: number) =>
+  vnoise(x, y, z) * 0.6 + vnoise(x * 2, y * 2, z * 2 + 7) * 0.3 + vnoise(x * 4, y * 4, z * 4 + 13) * 0.1;
+
+function TopoBackground() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = canvas?.parentElement;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !host || !ctx) return;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const CELL = 16, LEVELS = 9, FREQ = 1 / 340, SIGMA = 130, AMP = 0.26;
+    let width = 0, height = 0, cols = 0, rows = 0;
+    let field = new Float32Array(0);
+    const ptr = { x: 0, y: 0, tx: 0, ty: 0, s: 0, target: 0 };
+    let raf = 0, last = 0, visible = true;
+
+    const resize = () => {
+      const rect = host.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = rect.width; height = rect.height;
+      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(width / CELL) + 1; rows = Math.ceil(height / CELL) + 1;
+      field = new Float32Array(cols * rows);
+    };
+
+    const draw = (t: number) => {
+      const z = t * 0.00005;
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const x = i * CELL, y = j * CELL;
+          let v = fbm(x * FREQ, y * FREQ, z);
+          v = 0.5 + (v - 0.5) * 1.7;
+          if (ptr.s > 0.01) {
+            const dx = x - ptr.x, dy = y - ptr.y;
+            v += AMP * ptr.s * Math.exp(-(dx * dx + dy * dy) / (2 * SIGMA * SIGMA));
+          }
+          field[j * cols + i] = v;
+        }
+      }
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineWidth = 1;
+      ctx.lineJoin = "round";
+      for (let l = 0; l < LEVELS; l++) {
+        const lv = 0.26 + (l * 0.48) / (LEVELS - 1);
+        ctx.strokeStyle = l % 3 === 0 ? "rgba(239,209,166,.34)" : "rgba(219,167,110,.17)";
+        ctx.beginPath();
+        for (let j = 0; j < rows - 1; j++) {
+          for (let i = 0; i < cols - 1; i++) {
+            const a = field[j * cols + i], b = field[j * cols + i + 1];
+            const c = field[(j + 1) * cols + i + 1], d = field[(j + 1) * cols + i];
+            const idx = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (c > lv ? 2 : 0) | (d > lv ? 1 : 0);
+            if (idx === 0 || idx === 15) continue;
+            const x0 = i * CELL, y0 = j * CELL;
+            const tx = x0 + (CELL * (lv - a)) / (b - a), ty = y0;
+            const rx = x0 + CELL, ry = y0 + (CELL * (lv - b)) / (c - b);
+            const bx = x0 + (CELL * (lv - d)) / (c - d), by = y0 + CELL;
+            const lx = x0, ly = y0 + (CELL * (lv - a)) / (d - a);
+            const seg = (x1: number, y1: number, x2: number, y2: number) => { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); };
+            switch (idx) {
+              case 1: case 14: seg(lx, ly, bx, by); break;
+              case 2: case 13: seg(bx, by, rx, ry); break;
+              case 3: case 12: seg(lx, ly, rx, ry); break;
+              case 4: case 11: seg(tx, ty, rx, ry); break;
+              case 6: case 9: seg(tx, ty, bx, by); break;
+              case 7: case 8: seg(tx, ty, lx, ly); break;
+              case 5: seg(tx, ty, rx, ry); seg(lx, ly, bx, by); break;
+              case 10: seg(tx, ty, lx, ly); seg(bx, by, rx, ry); break;
+            }
+          }
+        }
+        ctx.stroke();
+      }
+    };
+
+    const frame = (t: number) => {
+      raf = requestAnimationFrame(frame);
+      if (!visible || t - last < 33) return;
+      last = t;
+      ptr.x += (ptr.tx - ptr.x) * 0.14;
+      ptr.y += (ptr.ty - ptr.y) * 0.14;
+      ptr.s += (ptr.target - ptr.s) * 0.08;
+      draw(t);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      const r = host.getBoundingClientRect();
+      ptr.tx = e.clientX - r.left; ptr.ty = e.clientY - r.top;
+      if (ptr.target === 0) { ptr.x = ptr.tx; ptr.y = ptr.ty; }
+      ptr.target = 1;
+      host.style.setProperty("--gx", `${ptr.tx}px`);
+      host.style.setProperty("--gy", `${ptr.ty}px`);
+    };
+    const onLeave = () => { ptr.target = 0; };
+
+    resize();
+    const ro = new ResizeObserver(() => { resize(); if (reduce) draw(0); });
+    ro.observe(host);
+
+    if (reduce) {
+      draw(0);
+      return () => ro.disconnect();
+    }
+
+    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    io.observe(host);
+    host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointerleave", onLeave);
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect(); io.disconnect();
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="landing-topo" aria-hidden="true" />;
+}
 
 function Spark({ points }: { points: number[] }) {
   const uid = useId().replace(/:/g, "");
@@ -174,9 +316,11 @@ export default function Landing({ logo }: { logo: ReactNode }) {
 
       <main id="landing-main">
         <section className="landing-hero" aria-labelledby="landing-title">
+          <TopoBackground />
           <div className="landing-wrap">
             <div className="landing-hero-copy">
-              <h1 id="landing-title">Toda a sua rotina.<br /><span>Em perspectiva.</span></h1>
+              <span className="landing-eyebrow">Organize sua vida</span>
+              <h1 id="landing-title">Toda a sua rotina.<br /><em>Em perspectiva.</em></h1>
               <p>Organize tarefas, estudos e dinheiro em um painel que ajuda você a agir hoje e preparar o dia de amanhã.</p>
               <div className="landing-hero-actions">
                 <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=cadastro">Criar minha conta <ArrowRight size={15} aria-hidden="true" /></a>
