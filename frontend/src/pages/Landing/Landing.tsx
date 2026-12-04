@@ -129,7 +129,7 @@ function WaterBackground() {
 
     const draw = (t: number) => {
       // velocidade da "água": deriva (ox, oy) em px/ms e evolução do relevo (z)
-      const ox = t * 0.03, oy = t * 0.017, z = t * 0.00028;
+      const ox = t * 0.016, oy = t * 0.009, z = t * 0.00015;
       for (let k = ripples.length - 1; k >= 0; k--) if (t - ripples[k].t0 > 2800) ripples.splice(k, 1);
 
       for (let j = 0; j < rows; j++) {
