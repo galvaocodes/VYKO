@@ -129,7 +129,7 @@ function WaterBackground() {
 
     const draw = (t: number) => {
       // velocidade da "água": deriva (ox, oy) em px/ms e evolução do relevo (z)
-      const ox = t * 0.016, oy = t * 0.009, z = t * 0.00015;
+      const ox = t * 0.008, oy = t * 0.022, z = t * 0.0008;
       for (let k = ripples.length - 1; k >= 0; k--) if (t - ripples[k].t0 > 2800) ripples.splice(k, 1);
 
       for (let j = 0; j < rows; j++) {
@@ -170,7 +170,7 @@ function WaterBackground() {
       ctx.lineJoin = "round";
       for (let l = 0; l < LEVELS; l++) {
         const lv = 0.24 + (l * 0.52) / (LEVELS - 1);
-        ctx.strokeStyle = l % 3 === 0 ? "rgba(239,209,166,.42)" : "rgba(219,167,110,.2)";
+        ctx.strokeStyle = l % 3 === 0 ? "rgba(222,166,110,.5)" : "rgba(205,150,100,.24)";
         ctx.beginPath();
         for (let j = 0; j < rows - 1; j++) {
           for (let i = 0; i < cols - 1; i++) {

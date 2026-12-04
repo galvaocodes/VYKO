@@ -229,3 +229,25 @@
   .landing-meter span { width: var(--w); }
   .landing-toast { display: none; }
 }
+/* Tema bronze */
+.vyko-landing {
+  --site-bg: #1f1611;
+  --surface: #261b14;
+  --surface-2: #2e2018;
+  --surface-deep: #231912;
+  --block: #231912ee;
+  background: #1f1611;
+}
+.vyko-landing::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 85%, #5c3a28 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 95% 5%, #3b281d 0%, transparent 65%),
+    linear-gradient(160deg, #2a1d16, #1c1410);
+}
+.vyko-landing::after { opacity: .07; }
+.landing-header { background: #1f1611b3; }
+.landing-tools { background: radial-gradient(ellipse at 85% 0%, #5a3a2a40, transparent 60%), #261b14f2; }
+.landing-cells li { background: #261b14; }
+.landing-cta { background: radial-gradient(ellipse at 50% 120%, #935f365e, transparent 65%), linear-gradient(160deg, #2c2018f5, #231912f5); }
+.landing-footer { background: #1b130ff5; }
