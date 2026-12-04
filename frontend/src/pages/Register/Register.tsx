@@ -191,7 +191,7 @@ export default function Register({ onBackToLogin }: RegisterProps) {
           </button>
 
           <div className="register-heading">
-            <a className="auth-home-link" href="?">← Voltar à apresentação</a>
+            
             <span className="register-eyebrow">Um novo começo</span>
             <h1>
               Crie seu <em>espaço.</em>
