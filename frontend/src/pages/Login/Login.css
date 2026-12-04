@@ -393,6 +393,10 @@
   font-size: 14.5px;
 }
 
+.login-page .login-input-wrapper input:focus-visible {
+  outline: none;
+}
+
 .login-input-wrapper input::placeholder {
   color: #a8957f;
 }

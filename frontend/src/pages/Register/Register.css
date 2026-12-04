@@ -417,6 +417,10 @@
   font-size: 14.5px;
 }
 
+.register-page .register-input-wrapper input:focus-visible {
+  outline: none;
+}
+
 .register-input-wrapper:not(:has(.register-toggle)) {
   padding-right: 15px;
 }
