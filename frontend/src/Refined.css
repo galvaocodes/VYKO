@@ -506,14 +506,6 @@
 
 @media (max-width: 650px) {
 
-  html,
-  body,
-  #root {
-    width: 100%;
-    min-width: 320px;
-    overflow-x: hidden;
-  }
-
   .vyko-shell {
     display: block;
     min-height: 100dvh;
@@ -523,79 +515,6 @@
     width: 100%;
     min-width: 0;
     min-height: 100dvh;
-  }
-
-  /* Navegação inferior */
-
-  .vyko-sidebar {
-    position: fixed;
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 100;
-    width: 100%;
-    height: auto;
-    min-height: 62px;
-    padding: 6px 5px calc(6px + env(safe-area-inset-bottom));
-    border: 0;
-    border-top: 1px solid var(--line-strong);
-    background: color-mix(in srgb, var(--bg-soft) 98%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-
-  .vyko-brand,
-  .vyko-sidebar > .nav-group,
-  .vyko-sidebar > .vyko-nav-item,
-  .sidebar-spacer,
-  .sidebar-account {
-    display: none;
-  }
-
-  .vyko-navigation {
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 2px;
-    width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
-  }
-
-  .vyko-nav-item {
-    flex: 1 0 auto;
-    width: auto;
-    min-width: 48px;
-    min-height: 48px;
-    padding: 4px 6px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 3px;
-    border-radius: 9px;
-    font-size: 11px;
-    line-height: 1.1;
-    text-align: center;
-    white-space: nowrap;
-  }
-
-  .vyko-nav-item svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .vyko-nav-item.active::before,
-  .nav-badge {
-    display: none;
-  }
-
-  .vyko-nav-item:hover,
-  .vyko-nav-item.active:hover {
-    padding-left: 6px;
   }
 
   /* Barra superior */
@@ -792,26 +711,13 @@
     padding: 10px 5px;
   }
 
-  /* Formulários */
-
-  input,
-  select,
-  textarea {
-    max-width: 100%;
-    font-size: 16px;
-  }
-
-  button {
-    touch-action: manipulation;
-  }
-
   /* Menus flutuantes */
 
   .menu {
     position: fixed;
     left: 10px !important;
     right: 10px !important;
-    bottom: 72px !important;
+    bottom: calc(72px + env(safe-area-inset-bottom)) !important;
     top: auto !important;
     width: auto;
     max-width: none;

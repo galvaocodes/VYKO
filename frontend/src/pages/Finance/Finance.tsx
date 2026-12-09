@@ -545,7 +545,7 @@ export default function Finance({ startWithTransactionForm = false, reviewExpens
           </div>
         ) : (
           <div className="finance-table-wrapper">
-            <table className="finance-table">
+            <table className="finance-table" role="table">
               <thead>
                 <tr>
                   <th>Descrição</th>
@@ -557,12 +557,12 @@ export default function Finance({ startWithTransactionForm = false, reviewExpens
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {visibleTransactions.map((transaction) => {
                   const isIncome = transaction.transaction_type === "income";
 
                   return (
-                    <tr key={transaction.id}>
+                    <tr key={transaction.id} role="row">
                       <td className="finance-description">
                         <span
                           className={`finance-transaction-icon ${
@@ -580,8 +580,8 @@ export default function Finance({ startWithTransactionForm = false, reviewExpens
                           <small>{isIncome ? "Receita" : "Despesa"}</small>
                         </span>
                       </td>
-                      <td>{transaction.category}</td>
-                      <td>{formatDate(transaction.transaction_date)}</td>
+                      <td className="finance-transaction-category">{transaction.category}</td>
+                      <td className="finance-transaction-date">{formatDate(transaction.transaction_date)}</td>
                       <td
                         className={`right finance-amount ${
                           isIncome ? "income" : "expense"
@@ -590,7 +590,7 @@ export default function Finance({ startWithTransactionForm = false, reviewExpens
                         {isIncome ? "+" : "−"}
                         {formatCurrency(transaction.amount)}
                       </td>
-                      <td className="right">
+                      <td className="right finance-transaction-actions">
                         <button className="icon-btn" onClick={() => editTransaction(transaction)} aria-label={`Editar ${transaction.description}`} title="Editar transação">
                           <Pencil size={16} />
                         </button>

@@ -45,6 +45,7 @@ import Calendar from "./pages/Calendar/Calendar";
 import SettingsPage, { type SettingsSection, type SiteTheme } from "./pages/Settings/Settings";
 
 import GlobalSearch from "./components/GlobalSearch/GlobalSearch";
+import MobileNavigation from "./components/MobileNavigation/MobileNavigation";
 import NotificationCenter from "./components/NotificationCenter/NotificationCenter";
 import {
   Surface,
@@ -843,6 +844,13 @@ function App() {
   const access = new URLSearchParams(window.location.search).get("acesso");
   const requestedAccountAccess = access === "entrar" || access === "cadastro";
   const workspaceReady = requestedAccountAccess && isAuthenticated;
+
+  useEffect(() => {
+    if (workspaceReady && window.matchMedia("(max-width: 650px)").matches) {
+      window.scrollTo(0, 0);
+    }
+  }, [activePage, workspaceReady]);
+
   useEffect(() => {
     let cancelled = false;
     document.documentElement.dataset.compact = "false";
@@ -1529,6 +1537,8 @@ function App() {
           <ProfileMenu variant="sidebar" {...menuProps} />
         </div>
       </aside>
+
+      <MobileNavigation destinations={navigation} activePage={activePage} onNavigate={setActivePage} />
 
       <div className="vyko-workspace">
         <header className="vyko-topbar">

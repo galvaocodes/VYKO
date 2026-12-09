@@ -189,7 +189,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   autoComplete="email"
-                  autoFocus
+                  autoFocus={window.matchMedia("(min-width: 651px) and (pointer: fine)").matches}
                   required
                 />
               </div>

@@ -1618,41 +1618,6 @@
 
   .vyko-shell { display: block; }
 
-  .vyko-sidebar {
-    width: 100%;
-    height: auto;
-    flex-direction: row;
-    justify-content: space-between;
-    padding: 9px 14px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .vyko-brand { width: auto; margin: 0; }
-
-  .sidebar-spacer,
-  .sidebar-account,
-  .vyko-sidebar > .vyko-nav-item { display: none; }
-
-  .vyko-navigation {
-    width: auto;
-    flex-direction: row;
-    gap: 2px;
-  }
-
-  .vyko-nav-item { width: 36px; min-height: 36px; }
-
-  .vyko-nav-item.active::before {
-    content: "";
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: -9px;
-    height: 2px;
-    border-radius: 2px 2px 0 0;
-    background: var(--bronze);
-  }
-
   .vyko-topbar {
     position: relative;
     padding-inline: 16px;

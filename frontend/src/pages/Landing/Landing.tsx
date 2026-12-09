@@ -109,7 +109,7 @@ function WaterBackground() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    // O fundo SEMPRE anima, mesmo com "reduzir movimento" ligado no sistema.
+    const mobile = window.matchMedia("(max-width: 650px)");
     const LEVELS = 10, FREQ = 1 / 360, SIGMA = 150;
     let CELL = 18, width = 0, height = 0, cols = 0, rows = 0;
     let field = new Float32Array(0);
@@ -119,7 +119,7 @@ function WaterBackground() {
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = window.innerWidth; height = window.innerHeight;
+      width = canvas.clientWidth; height = canvas.clientHeight;
       CELL = width > 1200 ? 20 : 16;
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -212,19 +212,34 @@ function WaterBackground() {
     };
 
     const onMove = (e: PointerEvent) => {
+      if (mobile.matches || e.pointerType === "touch") return;
       if (ptr.s < 0.05) { ptr.x = e.clientX; ptr.y = e.clientY; }
       ptr.tx = e.clientX; ptr.ty = e.clientY; ptr.last = performance.now();
     };
-    const onDown = (e: PointerEvent) => { ripples.push({ x: e.clientX, y: e.clientY, t0: performance.now() }); };
+    const onDown = (e: PointerEvent) => {
+      if (!mobile.matches && e.pointerType !== "touch") {
+        ripples.push({ x: e.clientX, y: e.clientY, t0: performance.now() });
+      }
+    };
 
-    resize();
-    window.addEventListener("resize", resize);
+    const resizeScene = () => {
+      resize();
+      cancelAnimationFrame(raf);
+      if (mobile.matches) {
+        ripples.length = 0;
+        ptr.s = 0;
+        draw(0);
+      } else {
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    resizeScene();
+    window.addEventListener("resize", resizeScene);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
-    raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", resizeScene);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
     };

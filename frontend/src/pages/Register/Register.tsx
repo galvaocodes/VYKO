@@ -213,7 +213,7 @@ export default function Register({ onBackToLogin, onRegistered }: RegisterProps)
                   autoComplete="name"
                   minLength={2}
                   maxLength={120}
-                  autoFocus
+                  autoFocus={window.matchMedia("(min-width: 651px) and (pointer: fine)").matches}
                   required
                 />
               </div>
