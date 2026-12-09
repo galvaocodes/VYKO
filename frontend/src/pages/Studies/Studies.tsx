@@ -1113,12 +1113,11 @@ function Studies({ startWithForm = false, initialFocusLength = 25 }: { startWith
                     type="button"
                     key={color}
                     className={subjectForm.color === color ? "selected" : ""}
+                    style={{ background: color }}
                     aria-label={`Cor ${color}`}
                     aria-pressed={subjectForm.color === color}
                     onClick={() => setSubjectForm({ ...subjectForm, color })}
-                  >
-                    <span className="button-swatch" style={{ background: color }} aria-hidden="true" />
-                  </button>
+                  />
                 ))}
               </div>
             </div>

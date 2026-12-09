@@ -670,11 +670,10 @@ function ProfileStudio({ isOpen, onClose, prefs, userName, onChange, onReset }: 
                     aria-label={a.label}
                     title={a.label}
                     className="swatch"
+                    style={{ background: `linear-gradient(145deg, ${a.hi}, ${a.lo})` }}
                     onClick={() => onChange({ accent: a.id })}
                   >
-                    <span className="button-swatch" style={{ background: `linear-gradient(145deg, ${a.hi}, ${a.lo})` }} aria-hidden="true">
-                      {prefs.accent === a.id && <Check size={13} stroke="#fff8ec" strokeWidth={3} />}
-                    </span>
+                    {prefs.accent === a.id && <Check size={15} strokeWidth={3} />}
                   </button>
                 ))}
               </div>
@@ -691,11 +690,10 @@ function ProfileStudio({ isOpen, onClose, prefs, userName, onChange, onReset }: 
                     aria-label={t.label}
                     title={t.label}
                     className="swatch"
+                    style={{ background: t.css }}
                     onClick={() => onChange({ tone: t.id })}
                   >
-                    <span className="button-swatch" style={{ background: t.css }} aria-hidden="true">
-                      {prefs.tone === t.id && <Check size={13} stroke="#fff8ec" strokeWidth={3} />}
-                    </span>
+                    {prefs.tone === t.id && <Check size={15} strokeWidth={3} />}
                   </button>
                 ))}
               </div>
