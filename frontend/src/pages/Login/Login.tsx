@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../contexts/AuthContext";
+import { ApiError } from "../../services/api";
 import Register from "../Register/Register";
 import "./Login.css";
 
@@ -40,6 +41,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState("");
+  const [invalidCredentials, setInvalidCredentials] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -47,11 +49,13 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
     if (isSubmitting) return;
 
     setError("");
+    setInvalidCredentials(false);
     setIsSubmitting(true);
 
     try {
       await login(email.trim(), password);
     } catch (err) {
+      setInvalidCredentials(err instanceof ApiError && err.status === 401);
       setError(
         err instanceof Error
           ? err.message
@@ -80,6 +84,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
       setEmail(registeredEmail);
       setPassword("");
       setError("");
+      setInvalidCredentials(false);
       setAccountCreated(true);
       setShowRegister(false);
     }} />;
@@ -180,7 +185,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
           <form className="login-form" onSubmit={handleSubmit}>
             <div className="login-field">
               <label htmlFor="email">E-mail</label>
-              <div className={`login-input-wrapper${error ? " has-error" : ""}`}>
+              <div className={`login-input-wrapper${invalidCredentials ? " has-error" : ""}`}>
                 <Mail size={18} aria-hidden="true" />
                 <input
                   id="email"
@@ -189,6 +194,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   autoComplete="email"
+                  aria-invalid={invalidCredentials}
                   autoFocus={window.matchMedia("(min-width: 651px) and (pointer: fine)").matches}
                   required
                 />
@@ -197,7 +203,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
 
             <div className="login-field">
               <label htmlFor="password">Senha</label>
-              <div className={`login-input-wrapper${error ? " has-error" : ""}`}>
+              <div className={`login-input-wrapper${invalidCredentials ? " has-error" : ""}`}>
                 <LockKeyhole size={18} aria-hidden="true" />
                 <input
                   id="password"
@@ -209,6 +215,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
                   onKeyDown={handleKey}
                   onBlur={() => setCapsLock(false)}
                   autoComplete="current-password"
+                  aria-invalid={invalidCredentials}
                   aria-describedby={capsLock ? "caps-hint" : undefined}
                   required
                 />

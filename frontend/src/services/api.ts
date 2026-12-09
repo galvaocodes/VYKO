@@ -1,6 +1,10 @@
 
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:8000";
+const configuredApi = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "");
+const productionApi = "https://vyko-api.onrender.com";
+const useVercelProxy = import.meta.env.PROD
+  && window.location.hostname.endsWith(".vercel.app")
+  && (!configuredApi || configuredApi === productionApi);
+const API_URL = useVercelProxy ? "/api/vyko" : configuredApi || "http://localhost:8000";
 
 let accessToken: string | null = null;
 

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/vyko/:path*",
+      "destination": "https://vyko-api.onrender.com/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/vyko/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" }
+      ]
+    }
+  ]
+}
