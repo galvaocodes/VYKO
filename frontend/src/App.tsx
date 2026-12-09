@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import {
   LayoutDashboard,
+  Apple,
+  Dumbbell,
   Wallet,
   GraduationCap,
   Activity,
@@ -37,6 +39,8 @@ import Goals from "./pages/Goals/Goals";
 import Habits from "./pages/Habits/Habits";
 import Productivity from "./pages/Productivity/Productivity";
 import Studies from "./pages/Studies/Studies";
+import Nutrition from "./pages/Wellness/Nutrition";
+import Training from "./pages/Wellness/Training";
 import Calendar from "./pages/Calendar/Calendar";
 import SettingsPage, { type SettingsSection, type SiteTheme } from "./pages/Settings/Settings";
 
@@ -80,6 +84,8 @@ const navigation = [
   { label: "Hábitos", icon: Activity },
   { label: "Produtividade", icon: ListTodo },
   { label: "Metas", icon: Target },
+  { label: "Nutrição", icon: Apple },
+  { label: "Treino", icon: Dumbbell },
 ];
 
 const emptySummary: FinanceSummary = {
@@ -793,7 +799,7 @@ function App() {
     };
   }, []);
 
-  const [{ activePage, create }, setNavigation] = useState<{ activePage: string; create: QuickAction["create"] | null }>({
+  const [{ activePage, create, target }, setNavigation] = useState<{ activePage: string; create: QuickAction["create"] | null; target?: string }>({
     activePage: "Dashboard",
     create: null,
   });
@@ -1109,22 +1115,30 @@ function App() {
   const inactiveGoal = dashboardGoals?.find((goal) =>
     (goal.status === "pending" || goal.status === "in_progress") && goal.updated_at &&
     now.getTime() - new Date(goal.updated_at).getTime() >= 14 * 86400000);
-  const recommendations: { page: string; title: string; detail: string; icon: typeof Target }[] = [];
+  const recommendations: { page: string; target?: string; title: string; detail: string; icon: typeof Target }[] = [];
+  const goalDate = focusGoal?.target_date;
+  const goalDeadline = goalDate ? Math.round((Date.parse(goalDate) - Date.parse(dayKey)) / 86400000) : null;
+  if (focusGoal && goalDate && goalDeadline !== null && goalDeadline <= 3) {
+    recommendations.push({
+      page: "Metas", target: focusGoal.id, title: goalDeadline < 0 ? "Revise uma meta atrasada" : "Veja uma meta com prazo próximo",
+      detail: `“${focusGoal.title}” tem prazo em ${formatShortDate(goalDate)} e está em ${focusGoal.progress}%.`, icon: Target,
+    });
+  }
   if (dashboardSessions && studySummary.subjects_count > 0 && weekMinutes === 0) {
     recommendations.push({
-      page: "Estudos", title: "Reserve 15 minutos para estudar",
-      detail: "Você tem matérias cadastradas e ainda não registrou uma sessão nos últimos 7 dias.", icon: GraduationCap,
+      page: "Estudos", target: "focus-15", title: "Reserve 15 minutos para estudar",
+      detail: "Nenhuma sessão registrada nos últimos 7 dias. Abra Estudos com o cronômetro de 15 minutos selecionado.", icon: GraduationCap,
     });
   }
   if (!financeLoading && !financeError && monthlyIncome > 0 && monthlyExpenses > monthlyIncome) {
     recommendations.push({
-      page: "Finanças", title: "Revise as despesas do mês",
+      page: "Finanças", target: "expenses", title: "Revise as despesas do mês",
       detail: `As despesas registradas superam as receitas em ${formatCurrency(monthlyExpenses - monthlyIncome)}.`, icon: Wallet,
     });
   }
-  if (inactiveGoal) {
+  if (inactiveGoal && !recommendations.some((item) => item.page === "Metas")) {
     recommendations.push({
-      page: "Metas", title: "Defina o próximo passo de uma meta",
+      page: "Metas", target: inactiveGoal.id, title: "Defina o próximo passo de uma meta",
       detail: `“${inactiveGoal.title}” está há pelo menos 14 dias sem atualização.`, icon: Target,
     });
   }
@@ -1207,7 +1221,7 @@ function App() {
           <h2 id="dashboard-recommendations-title">Próximos passos</h2>
           <div className="recommendation-grid">
             {recommendations.map((item) => (
-              <button className="recommendation" key={item.page} onClick={() => setActivePage(item.page)}>
+              <button className="recommendation" key={item.page} onClick={() => setNavigation({ activePage: item.page, create: null, target: item.target })}>
                 <item.icon size={19} aria-hidden="true" />
                 <span><strong>{item.title}</strong><small>{item.detail}</small></span>
                 <ArrowUpRight size={16} aria-hidden="true" />
@@ -1584,15 +1598,19 @@ function App() {
           ) : activePage === "Calendário" ? (
             <Calendar />
           ) : activePage === "Finanças" ? (
-            <Finance startWithTransactionForm={create === "transaction"} />
+            <Finance startWithTransactionForm={create === "transaction"} reviewExpenses={target === "expenses"} />
           ) : activePage === "Estudos" ? (
-            <Studies startWithForm={create === "subject"} />
+            <Studies startWithForm={create === "subject"} initialFocusLength={target === "focus-15" ? 15 : 25} />
           ) : activePage === "Metas" ? (
-            <Goals startWithForm={create === "goal"} />
+            <Goals startWithForm={create === "goal"} highlightedGoal={target} />
           ) : activePage === "Hábitos" ? (
             <Habits startWithForm={create === "habit"} />
           ) : activePage === "Produtividade" ? (
             <Productivity startWithTaskForm={create === "task"} />
+          ) : activePage === "Nutrição" && user ? (
+            <Nutrition key={user.id} userId={String(user.id)} />
+          ) : activePage === "Treino" && user ? (
+            <Training key={user.id} userId={String(user.id)} />
           ) : activePage === "Configurações" ? (
             <SettingsPage
               userId={String(user?.id ?? "")}

@@ -209,7 +209,7 @@ function Modal({ title, onClose, children }: ModalProps) {
    Página
 ========================================================= */
 
-function Studies({ startWithForm = false }: { startWithForm?: boolean }) {
+function Studies({ startWithForm = false, initialFocusLength = 25 }: { startWithForm?: boolean; initialFocusLength?: (typeof FOCUS_LENGTHS)[number] }) {
   const [subjects, setSubjects] = useState<StudySubject[]>([]);
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [summary, setSummary] = useState<StudySummary>(emptySummary);
@@ -233,7 +233,7 @@ function Studies({ startWithForm = false }: { startWithForm?: boolean }) {
   const [weeklyGoal, setWeeklyGoal] = useState(readGoal);
   const [timer, setTimer] = useState<TimerState | null>(readTimer);
   const [timerSubjectId, setTimerSubjectId] = useState("");
-  const [focusLength, setFocusLength] = useState<(typeof FOCUS_LENGTHS)[number]>(25);
+  const [focusLength, setFocusLength] = useState<(typeof FOCUS_LENGTHS)[number]>(initialFocusLength);
   const [intention, setIntention] = useState("");
   const [focusMode, setFocusMode] = useState(false);
   const clockDialog = useRef<HTMLDialogElement>(null);

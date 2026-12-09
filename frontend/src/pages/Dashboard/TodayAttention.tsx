@@ -147,7 +147,18 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
 
   return (
     <Surface as="section" className="card attention-card" aria-labelledby="attention-title">
-      <h2 className="card-title" id="attention-title" tabIndex={-1}>O que precisa da sua atenção hoje</h2>
+      <header className="attention-heading">
+        <div>
+          <h2 className="card-title" id="attention-title" tabIndex={-1}>O que precisa da sua atenção hoje</h2>
+          {!loading && !loadError && (
+            <p className="sub">
+              {due.length} {due.length === 1 ? "tarefa na fila" : "tarefas na fila"} ·{" "}
+              {habits.length} {habits.length === 1 ? "hábito pendente" : "hábitos pendentes"}
+            </p>
+          )}
+        </div>
+        <button type="button" className="btn btn-ghost" onClick={onCreateTask}>Nova tarefa</button>
+      </header>
       <div className="attention-layout">
         <div className="attention-current">
           {loading && <p className="sub" role="status">Carregando suas prioridades…</p>}
@@ -156,7 +167,6 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
             <div className="attention-empty">
               <span className="attention-empty-icon"><Check size={20} aria-hidden="true" /></span>
               <div><strong>Nada pendente para hoje</strong><p className="sub">Planeje o próximo passo ou acompanhe um hábito.</p></div>
-              <button type="button" className="btn btn-primary" onClick={onCreateTask}>Nova tarefa</button>
             </div>
           )}
           <ul className="attention-list">

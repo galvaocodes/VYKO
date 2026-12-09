@@ -1,0 +1,207 @@
+.well-page { display: grid; gap: 16px; min-width: 0; color: var(--ink); }
+.well-hero {
+  display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  padding: clamp(22px, 5vw, 46px);
+  border: 1px solid var(--line-strong); border-radius: var(--r-xl);
+  background: radial-gradient(ellipse at 92% 0%, rgba(124, 158, 113, .23), transparent 65%), var(--panel);
+}
+.well-hero-training { background: radial-gradient(ellipse at 94% 0%, rgba(var(--bronze-rgb), .27), transparent 68%), var(--panel); }
+.well-hero svg { color: var(--bronze-hi); }
+.well-hero h1 { font: 650 clamp(37px, 6vw, 64px)/1.05 var(--font-display); letter-spacing: -.055em; margin: 8px 0; }
+.well-muted, .well-hero p, .well-panel p { color: var(--ink-2); overflow-wrap: anywhere; }
+.well-panel p { margin: 7px 0 12px; }
+.well-feedback:empty { display: none; }
+.well-feedback, .well-error { padding: 10px 12px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-md); }
+.well-feedback { color: var(--pos); }
+.well-error { color: var(--neg); }
+.well-panel { min-width: 0; padding: clamp(15px, 3vw, 27px); border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel); }
+.well-panel h2 { display: flex; align-items: center; gap: 8px; font: 650 clamp(18px, 3vw, 25px)/1.2 var(--font-display); overflow-wrap: anywhere; }
+.well-panel h3 { overflow-wrap: anywhere; }
+.well-panel a { color: var(--bronze-hi); text-underline-offset: 3px; }
+.well-grid { display: grid; align-items: start; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 15px; }
+.well-form { display: grid; align-content: start; justify-items: start; gap: 13px; }
+.well-form label:not(.btn), .well-inline label { display: grid; gap: 6px; width: 100%; min-width: 0; }
+.well-page :is(input:not([type=file]),select,textarea) {
+  min-width: 0; width: 100%; min-height: 42px; padding: 8px 11px; border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font: inherit;
+}
+.well-page textarea { resize: vertical; }
+.well-form > label small { color: var(--ink-2); }
+.well-inline { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.well-inline label { flex: 1 1 185px; }
+.well-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+.well-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.well-tabs button, .well-check {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; text-align: left;
+}
+.well-tabs button[aria-pressed=true], .well-check[aria-pressed=true] { background: rgba(var(--bronze-rgb), .15); border-color: var(--bronze); }
+.well-check[aria-pressed=true] svg { color: var(--pos); }
+.well-check[aria-pressed=false] svg { color: var(--ink-3); }
+.well-check svg { flex: none; }
+.well-date { display: flex; gap: 8px; align-items: center; }
+.well-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
+.well-photo label { position: relative; cursor: pointer; }
+.well-photo label:focus-within { outline: 2px solid var(--bronze-hi); outline-offset: 2px; }
+.well-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.well-photo img { display: block; width: min(100%, 360px); max-height: 235px; object-fit: contain; object-position: left; border-radius: var(--r-md); }
+.well-metric { display: block; margin-block: 6px; font: 650 clamp(29px, 4vw, 45px)/1.15 var(--font-display); color: var(--bronze-hi); }
+.well-metric small { font: 400 13px/1.2 var(--font-display); color: var(--ink-2); }
+.well-page ul { list-style: none; padding: 0; margin: 10px 0; }
+.well-list li, .well-meals li, .well-exercises li, .well-library li {
+  display: flex; align-items: center; gap: 10px; padding-block: 9px; border-bottom: 1px solid var(--line);
+}
+.well-list li, .well-meals li { justify-content: space-between; }
+.well-list li > div, .well-meals li > div, .well-exercises li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.well-meals p { white-space: pre-wrap; }
+.well-meals img, .well-exercises img, .well-library img { flex: none; width: 72px; height: 66px; object-fit: cover; border-radius: var(--r-sm); }
+.well-exercises img, .well-library img { object-fit: contain; background: var(--bg); }
+.well-load { display: flex; gap: 6px; }
+.well-load button { flex: none; }
+.well-templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 12px; margin-top: 16px; }
+.well-templates article { padding: 15px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); }
+.well-credits { margin-top: 16px; color: var(--ink-2); font-size: 13px; }
+.well-calendar-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.well-calendar-heading h2 { text-transform: capitalize; text-align: center; }
+.well-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; margin-top: 15px; }
+.well-calendar > span { font-size: 12px; color: var(--ink-2); }
+.well-calendar button { position: relative; isolation: isolate; min-height: 40px; aspect-ratio: 1; padding: 2px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-2); color: var(--ink); cursor: pointer; }
+.well-calendar button img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.well-calendar button:has(img) span { border-radius: 99px; padding: 2px 5px; background: #121010df; color: #fff; }
+.well-calendar button[aria-pressed=true] { border: 2px solid var(--bronze); }
+.well-gallery figure { margin: 12px 0; }
+.well-gallery img { width: 100%; max-height: 360px; object-fit: contain; background: var(--bg); border-radius: var(--r-md); }
+.well-gallery figcaption { margin-top: 6px; color: var(--ink-2); }
+@media (max-width: 1050px) { .well-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 450px) { .well-calendar button { min-height: 32px; } .well-meals img, .well-exercises img { width: 48px; height: 48px; } }
+
+/* Nutrição e Treino */
+.well-page { gap: clamp(14px, 2.2vw, 24px); }
+.well-nutrition { --well-accent: var(--pos); --well-wash: 128, 156, 123; }
+.well-training { --well-accent: var(--bronze-hi); --well-wash: var(--bronze-rgb); }
+.well-page .well-hero {
+  position: relative; isolation: isolate; overflow: hidden; min-height: 178px;
+  padding: clamp(20px, 4vw, 43px);
+  background: radial-gradient(ellipse at 92% 0%, rgba(var(--well-wash), .25), transparent 68%), var(--panel);
+  box-shadow: var(--shadow-card);
+}
+.well-page .well-hero::after {
+  position: absolute; inset: 0; z-index: -1; content: ""; pointer-events: none;
+  background: repeating-linear-gradient(128deg, transparent 0 24px, rgba(var(--well-wash), .15) 24px 25px);
+  mask-image: linear-gradient(100deg, transparent 40%, #000);
+}
+.well-page .well-hero :is(h1,svg) { color: var(--well-accent); }
+.well-page .well-hero h1 { font-size: clamp(40px, 7vw, 76px); }
+.well-page .well-panel { box-shadow: var(--shadow-card); }
+.well-page .well-tabs { gap: 4px; padding: 4px; width: fit-content; max-width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.well-page .well-tabs button { border-color: transparent; background: transparent; font-weight: 600; min-height: 40px; }
+.well-page .well-tabs button[aria-pressed=true] { border-color: rgba(var(--well-wash), .4); color: var(--well-accent); background: rgba(var(--well-wash), .14); }
+.well-page .well-tabs button:hover { background: rgba(var(--well-wash), .1); }
+.well-page .well-feedback { margin: 0; font-size: 13px; border-inline-start: 3px solid var(--well-accent); }
+.well-nutrition .btn-primary { color: #142117; background: var(--pos); }
+.well-nutrition .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--pos) 85%, #fff); }
+:root[data-theme="light"] .well-nutrition .btn-primary { color: #fff; }
+.nutrition-hero-goal { display: grid; gap: 6px; justify-items: start; min-width: min(100%, 170px); }
+.nutrition-hero-goal span, .nutrition-overview span, .nutrition-overview small { color: var(--ink-2); }
+.nutrition-hero-goal strong { font-size: 17px; overflow-wrap: anywhere; }
+.nutrition-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line-strong); border-radius: var(--r-lg); overflow: hidden; background: var(--panel); }
+.nutrition-overview > div { display: grid; min-width: 0; align-content: start; gap: 4px; padding: clamp(10px, 2.5vw, 24px); }
+.nutrition-overview > div + div { border-inline-start: 1px solid var(--line); }
+.nutrition-overview strong { font: 650 clamp(21px, 4.1vw, 43px)/1.14 var(--font-display); letter-spacing: -.05em; color: var(--well-accent); overflow-wrap: anywhere; }
+.nutrition-overview strong small { font-size: .55em; }
+.nutrition-questionnaire { max-width: 670px; }
+.nutrition-meal-grid, .well-catalog-grid, .well-video-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); }
+.nutrition-meal-slot { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); }
+.nutrition-meal-slot .well-list { margin-bottom: 0; }
+.well-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.well-section-header h2 { font: 650 clamp(24px, 4vw, 38px)/1.12 var(--font-display); letter-spacing: -.045em; }
+.well-section-header p, .well-model-body p { color: var(--ink-2); margin-top: 5px; }
+.well-catalog { display: grid; min-width: 0; gap: 18px; }
+.well-search { display: flex; align-items: center; gap: 8px; }
+.well-catalog-grid { align-items: start; }
+.well-model { overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-card); }
+.well-model-cover {
+  position: relative; display: grid; place-items: center; aspect-ratio: 16 / 7; overflow: hidden;
+  background: radial-gradient(ellipse at 70% 15%, rgba(var(--well-wash), .29), transparent 80%), var(--panel-2);
+  color: var(--well-accent);
+}
+.well-model[data-category="Cardio"] .well-model-cover { background: radial-gradient(ellipse at 70% 15%, rgba(107, 158, 143, .28), transparent 80%), var(--panel-2); color: var(--pos); }
+.well-model-cover img { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; background: var(--bg); }
+.well-model-cover span { position: absolute; top: 10px; left: 10px; padding: 4px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line-strong); color: var(--ink); font-size: 12px; }
+.well-model-body { display: grid; padding: 17px; gap: 9px; align-content: start; }
+.well-model-body h3 { font-size: 19px; line-height: 1.2; }
+.well-model-body small { color: var(--ink-2); }
+.well-model-body p { margin: 0; }
+.well-model-body :is(button,a) { justify-content: center; }
+.well-model-body .well-library img { width: 54px; height: 54px; }
+.well-video { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 18px; text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+.well-video:hover { border-color: var(--bronze); background: var(--panel-2); }
+.well-video-icon { display: grid; place-items: center; width: 44px; aspect-ratio: 1; background: rgba(var(--well-wash), .13); color: var(--well-accent); border-radius: 9px; }
+.well-video > span:nth-child(2) { display: grid; gap: 5px; }
+.well-video small, .well-video > span:nth-child(2) > span { color: var(--ink-2); font-size: 12px; }
+.well-empty { margin-top: 16px; padding: 20px; border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.well-empty > svg { color: var(--well-accent); }
+.well-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.well-session-progress { display: grid; gap: 5px; margin-block: 12px 18px; color: var(--ink-2); }
+.well-session-progress progress { width: 100%; height: 7px; accent-color: var(--bronze); }
+.well-saved { display: grid; gap: 6px; margin: 14px 0 20px; }
+.well-saved button { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; text-align: left; cursor: pointer; }
+.well-saved button[aria-pressed=true] { border-color: var(--bronze); background: rgba(var(--bronze-rgb), .12); }
+.well-saved button > span { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.well-saved button small { color: var(--ink-2); }
+@media (max-width: 560px) {
+  .well-page .well-tabs button { padding-inline: 9px; font-size: 13px; }
+  .nutrition-overview > div { font-size: 11px; }
+  .well-video { padding: 13px; gap: 9px; }
+}
+
+.well-questionnaire {
+  display: grid; grid-template-columns: minmax(195px, .7fr) minmax(0, 1.3fr);
+  border: 1px solid rgba(var(--bronze-rgb), .42); border-radius: var(--r-xl); overflow: hidden;
+  background: var(--panel); box-shadow: var(--shadow-card);
+}
+.well-questionnaire-side {
+  display: grid; gap: 18px; align-content: center; padding: clamp(18px, 4vw, 40px);
+  border-inline-end: 1px solid rgba(var(--bronze-rgb), .27);
+  background: radial-gradient(ellipse at 0% 0%, rgba(var(--bronze-rgb), .27), transparent 80%), var(--panel-2);
+}
+.well-questionnaire-side h2 { font: 650 clamp(25px, 4vw, 40px)/1.02 var(--font-display); color: var(--bronze-hi); letter-spacing: -.045em; }
+.well-questionnaire-side :is(small, li) { color: var(--ink-2); }
+.well-questionnaire-side ol { display: grid; gap: 10px; list-style: none; }
+.well-questionnaire-side li { display: flex; align-items: center; gap: 10px; }
+.well-questionnaire-side li span {
+  display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--panel); font-variant-numeric: tabular-nums;
+}
+.well-questionnaire-side li[aria-current=step] { color: var(--ink); }
+.well-questionnaire-side li[aria-current=step] span { color: var(--bronze-hi); border-color: var(--bronze); }
+.well-questionnaire-form { padding: clamp(18px, 4vw, 38px); }
+.well-questionnaire-form h3 { font: 650 clamp(23px, 4vw, 36px)/1.1 var(--font-display); letter-spacing: -.04em; }
+.well-questionnaire-form p { color: var(--ink-2); }
+.well-questionnaire-form progress { width: 100%; height: 6px; accent-color: var(--bronze); }
+.well-questionnaire-count { color: var(--bronze-hi); font-size: 13px; }
+.well-unit { display: flex; align-items: center; gap: 10px; }
+.well-questionnaire .well-actions { margin-top: 10px; }
+.well-nutrition .well-questionnaire .btn-primary { color: #221810; background: var(--bronze); }
+.well-advice { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 16px; background: radial-gradient(ellipse at 100% 0%, rgba(var(--well-wash), .18), transparent 60%), var(--panel); }
+.well-advice > svg { color: var(--well-accent); margin-top: 4px; }
+.well-advice strong { display: block; font-size: 18px; color: var(--well-accent); margin-top: 8px; }
+.cardio-grid { margin-block: 20px; }
+.cardio-phases { display: grid; gap: 5px; width: 100%; max-height: 260px; overflow: auto; list-style: none; }
+.cardio-phases li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 11px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.cardio-phases li[aria-current=step] { border-color: var(--bronze); color: var(--bronze-hi); }
+.cardio-phases strong { font-variant-numeric: tabular-nums; }
+.cardio-clock {
+  display: grid; gap: 10px; justify-items: center; align-content: center; min-height: 295px; text-align: center;
+  padding: clamp(14px, 4vw, 34px); border: 1px solid var(--line-strong); border-radius: var(--r-lg);
+  background: radial-gradient(ellipse at 50% 0%, rgba(var(--bronze-rgb), .22), transparent 74%), var(--bg);
+}
+.cardio-clock strong { font: 620 clamp(48px, 10vw, 94px)/1 var(--font-display); letter-spacing: -.06em; color: var(--bronze-hi); font-variant-numeric: tabular-nums; }
+.cardio-clock progress { width: min(100%, 350px); height: 7px; accent-color: var(--bronze); }
+.cardio-clock .well-actions { justify-content: center; }
+@media (max-width: 680px) {
+  .well-questionnaire { grid-template-columns: minmax(0, 1fr); }
+  .well-questionnaire-side { border-inline-end: 0; border-block-end: 1px solid var(--line-strong); }
+  .well-questionnaire-side ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .well-questionnaire-side li { font-size: 11px; flex-direction: column; align-items: start; gap: 5px; }
+}

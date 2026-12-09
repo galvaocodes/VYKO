@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Download, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
+import { clearWellness, exportWellness } from "../Wellness/wellness";
 
 import { financeService } from "../../services/financeService";
 import habitService from "../../services/habitService";
@@ -41,14 +42,14 @@ export default function WorkspaceReset({ userId, onReset }: WorkspaceResetProps)
     setBusy(true);
     setExportError("");
     try {
-      const [transactions, tasks, goals, habits, subjects, sessions] = await Promise.all([
+      const [transactions, tasks, goals, habits, subjects, sessions, wellness] = await Promise.all([
         financeService.getTransactions(), taskService.getTasks(), goalService.getGoals(),
-        habitService.getHabits(), studyService.getSubjects(), studyService.getSessions(),
+        habitService.getHabits(), studyService.getSubjects(), studyService.getSessions(), exportWellness(userId),
       ]);
       const completions = await Promise.all(habits.map((habit) => habitService.getCompletions(habit.id)));
       const records = {
         exportedAt: new Date().toISOString(),
-        transactions, tasks, goals, habits, completions: completions.flat(), subjects, sessions,
+        transactions, tasks, goals, habits, completions: completions.flat(), subjects, sessions, wellness,
       };
       const file = new Blob([JSON.stringify(records, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(file);
@@ -82,6 +83,7 @@ export default function WorkspaceReset({ userId, onReset }: WorkspaceResetProps)
 
       try {
         clearLocalWorkspaceData(userId);
+        await clearWellness(userId);
         setResult("Seus registros foram apagados.");
       } catch {
         setResult("Os registros da conta foram apagados. O navegador impediu a limpeza dos dados locais.");
@@ -101,7 +103,7 @@ export default function WorkspaceReset({ userId, onReset }: WorkspaceResetProps)
         <div className="settings-panel-icon"><Download size={19} aria-hidden="true" /></div>
         <div>
           <h2>Exportar registros</h2>
-          <p>Baixe um arquivo JSON com tarefas, metas, movimentações, hábitos, conclusões, matérias e sessões de estudo.</p>
+          <p>Baixe um arquivo JSON com tarefas, metas, movimentações, hábitos, conclusões, matérias, sessões de estudo e dados de Bem-estar deste navegador.</p>
         </div>
       </div>
       <button type="button" className="settings-button primary" disabled={busy} onClick={exportRecords}>Baixar registros</button>
@@ -112,7 +114,7 @@ export default function WorkspaceReset({ userId, onReset }: WorkspaceResetProps)
         <div className="settings-panel-icon"><Trash2 size={19} aria-hidden="true" /></div>
         <div>
           <h2 id="settings-reset-title">Restaurar espaço de trabalho</h2>
-          <p>Apaga metas, movimentações financeiras, hábitos, tarefas, matérias e sessões de estudo. Sua conta e suas preferências de aparência são mantidas.</p>
+          <p>Apaga metas, movimentações financeiras, hábitos, tarefas, matérias, sessões de estudo e dados de Bem-estar deste navegador. Sua conta e suas preferências de aparência são mantidas.</p>
         </div>
       </div>
 

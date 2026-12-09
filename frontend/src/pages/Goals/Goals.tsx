@@ -180,7 +180,7 @@ function ProgressRing({ value }: { value: number }) {
 
 /* ---------- Página ---------- */
 
-export default function Goals({ startWithForm = false }: { startWithForm?: boolean }) {
+export default function Goals({ startWithForm = false, highlightedGoal }: { startWithForm?: boolean; highlightedGoal?: string }) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -215,6 +215,10 @@ export default function Goals({ startWithForm = false }: { startWithForm?: boole
     const timer = window.setTimeout(() => void loadGoals(), 0);
     return () => window.clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (!loading && highlightedGoal) document.getElementById(`goal-item-${highlightedGoal}`)?.focus();
+  }, [highlightedGoal, loading]);
 
   useEffect(() => {
     if (!toast) return;
@@ -631,6 +635,8 @@ export default function Goals({ startWithForm = false }: { startWithForm?: boole
 
               return (
                 <article
+                  id={`goal-item-${goal.id}`}
+                  tabIndex={-1}
                   className={`goal-card status-${goal.status}${deadline.tone === "danger" ? " is-overdue" : ""}`}
                   key={goal.id}
                   style={{ ["--goal-color" as string]: meta.color }}

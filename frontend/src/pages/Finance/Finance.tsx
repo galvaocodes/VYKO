@@ -204,7 +204,7 @@ function analyzeTransactions(transactions: FinanceTransaction[], period: Period,
   };
 }
 
-export default function Finance({ startWithTransactionForm = false }: { startWithTransactionForm?: boolean } = {}) {
+export default function Finance({ startWithTransactionForm = false, reviewExpenses = false }: { startWithTransactionForm?: boolean; reviewExpenses?: boolean } = {}) {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
   const [period, setPeriod] = useState<Period>(30);
@@ -214,9 +214,13 @@ export default function Finance({ startWithTransactionForm = false }: { startWit
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(startWithTransactionForm);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(reviewExpenses ? "expense" : "all");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const historyHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (reviewExpenses && hasLoaded) historyHeading.current?.focus();
+  }, [reviewExpenses, hasLoaded]);
 
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
