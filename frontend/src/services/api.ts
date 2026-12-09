@@ -48,10 +48,11 @@ async function request<T>(
 export const api = {
   get: <T>(endpoint: string, signal?: AbortSignal) => request<T>(endpoint, { signal }),
 
-  post: <T>(endpoint: string, data: unknown) =>
+  post: <T>(endpoint: string, data: unknown, signal?: AbortSignal) =>
     request<T>("/" + endpoint.replace(/^\/+/, ""), {
       method: "POST",
       body: data instanceof URLSearchParams ? data : JSON.stringify(data),
+      signal,
     }),
 
   patch: <T>(endpoint: string, data: unknown) =>

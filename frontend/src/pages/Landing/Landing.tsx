@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Activity, ArrowRight, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Target, Wallet } from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
 import Showcase from "./Showcase";
 import "./Landing.css";
 
@@ -379,6 +380,8 @@ function HeroApp() {
 }
 
 export default function Landing({ logo }: { logo: ReactNode }) {
+  const { isLoading, sessionError, retrySession } = useAuth();
+
   return (
     <div className="vyko-landing" id="inicio">
       <WaterBackground />
@@ -407,7 +410,17 @@ export default function Landing({ logo }: { logo: ReactNode }) {
               <p>Organize tarefas, estudos e dinheiro em um painel que ajuda você a agir hoje e preparar o dia de amanhã.</p>
               <div className="landing-hero-actions">
                 <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=cadastro">Criar minha conta <ArrowRight size={15} aria-hidden="true" /></a>
-                <a className="landing-btn landing-btn-lg landing-ghost" href="#rotina">Veja um dia no VYKO</a>
+                <a className="landing-btn landing-btn-lg landing-ghost" href="?acesso=entrar">Já tenho conta</a>
+                <a className="landing-tour-link" href="#rotina">Veja um dia no VYKO</a>
+              </div>
+              <div aria-live="polite">
+                {isLoading && <p className="landing-session">Verificando sua sessão…</p>}
+                {sessionError && (
+                  <div className="landing-session">
+                    <p>A conexão com o servidor falhou ao recuperar sua sessão.</p>
+                    <button type="button" className="landing-btn landing-ghost" onClick={retrySession}>Tentar novamente</button>
+                  </div>
+                )}
               </div>
             </div>
             <HeroApp />

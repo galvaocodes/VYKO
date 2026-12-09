@@ -61,6 +61,7 @@
 .landing-jump a { padding: 6px 12px; border-radius: 8px; color: var(--site-muted); font-size: 13px; transition: color .18s, background .18s; }
 .landing-jump a:hover { color: var(--site-ink); background: #fff0d60f; }
 .landing-actions { gap: 8px; }
+.landing-actions .landing-btn { height: 44px; }
 
 /* Hero (transparente: a água aparece por inteiro) */
 .landing-hero { position: relative; padding: 64px 0 0; }
@@ -72,6 +73,8 @@
 .landing-hero-copy > p { max-width: 42ch; margin: 22px 0 28px; color: var(--site-soft); font-size: 16px; text-shadow: 0 1px 16px #100e0cb3; }
 .landing-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .landing-hero-copy .landing-hero-actions { justify-content: flex-start; }
+.landing-hero-actions .landing-tour-link { display: inline-flex; align-items: center; min-height: 40px; padding-inline: 8px; color: var(--site-soft); text-decoration: underline; text-underline-offset: 4px; }
+.landing-hero-copy .landing-session { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; color: var(--site-soft); font-size: 13px; }
 
 /* Janela do produto */
 .landing-window {
@@ -217,7 +220,9 @@
   .landing-cta { padding: 72px 24px; }
 }
 @media (max-width: 420px) {
-  .landing-nav .landing-ghost { display: none; }
+  .landing-nav { gap: 8px; }
+  .landing-actions { gap: 4px; }
+  .landing-actions .landing-btn { padding-inline: 9px; }
 }
 
 /* Movimento reduzido: o fundo de água NÃO entra aqui (é um canvas e sempre anima) */

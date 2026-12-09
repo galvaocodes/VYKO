@@ -30,7 +30,7 @@ const pillars = [
 ];
 
 export default function Login({ startWithRegistration = false }: { startWithRegistration?: boolean }) {
-  const { login } = useAuth();
+  const { login, isLoading, sessionError } = useAuth();
   const pageRef = useRef<HTMLElement>(null);
   const [showRegister, setShowRegister] = useState(startWithRegistration);
 
@@ -167,6 +167,10 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
               Bem-vindo <em>de volta.</em>
             </h1>
             <p>Entre na sua conta e continue de onde parou.</p>
+            <div aria-live="polite">
+              {isLoading && <p>Verificando sua sessão anterior…</p>}
+              {sessionError && <p>A sessão anterior não pôde ser recuperada. Você pode tentar entrar abaixo.</p>}
+            </div>
           </div>
 
           <form className="login-form" onSubmit={handleSubmit}>

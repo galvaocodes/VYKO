@@ -839,7 +839,7 @@ function App() {
   const [financeLoading, setFinanceLoading] = useState(false);
   const [financeError, setFinanceError] = useState("");
 
-  const { user, isAuthenticated, isLoading, sessionError, retrySession, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   useEffect(() => {
     let cancelled = false;
     document.documentElement.dataset.compact = "false";
@@ -1015,29 +1015,6 @@ function App() {
   );
   const incomeSpark = useMemo(() => buildDailyTotals(transactions, "income"), [transactions]);
   const expenseSpark = useMemo(() => buildDailyTotals(transactions, "expense"), [transactions]);
-  if (isLoading) {
-    return (
-      <div className="app-loading">
-        <LogoMark size={56} />
-        <p role="status">Verificando sua sessão…</p>
-      </div>
-    );
-  }
-
-  if (sessionError) {
-    return (
-      <main className="app-loading session-recovery">
-        <LogoMark size={48} />
-        <h1>Não conseguimos conectar ao VYKO</h1>
-        <p>O servidor demorou para responder ou está temporariamente indisponível.</p>
-        <div className="page-actions">
-          <button type="button" className="btn btn-primary" onClick={retrySession}>Tentar novamente</button>
-          <button type="button" className="btn btn-ghost" onClick={logout}>Voltar ao login</button>
-        </div>
-      </main>
-    );
-  }
-
   if (!isAuthenticated) {
     const access = new URLSearchParams(window.location.search).get("acesso");
     if (access === "entrar" || access === "cadastro") {
