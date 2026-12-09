@@ -840,17 +840,20 @@ function App() {
   const [financeError, setFinanceError] = useState("");
 
   const { user, isAuthenticated, logout } = useAuth();
+  const access = new URLSearchParams(window.location.search).get("acesso");
+  const requestedAccountAccess = access === "entrar" || access === "cadastro";
+  const workspaceReady = requestedAccountAccess && isAuthenticated;
   useEffect(() => {
     let cancelled = false;
     document.documentElement.dataset.compact = "false";
-    if (!isAuthenticated) return;
+    if (!workspaceReady) return;
     void api.get<{ compact_mode: boolean }>("/profile/preferences").then((preferences) => {
       if (!cancelled) document.documentElement.dataset.compact = String(preferences.compact_mode);
     }).catch(() => {
       // As demais áreas continuam disponíveis se as preferências falharem.
     });
     return () => { cancelled = true; };
-  }, [isAuthenticated, user?.id]);
+  }, [workspaceReady, user?.id]);
 
 
   const updatePrefs = useCallback((patch: Partial<Prefs>) => {
@@ -907,7 +910,7 @@ function App() {
 
   /* Finanças */
   useEffect(() => {
-    if (!isAuthenticated || activePage !== "Dashboard") return;
+    if (!workspaceReady || activePage !== "Dashboard") return;
 
     let cancelled = false;
 
@@ -947,11 +950,11 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activePage, isAuthenticated, dayKey, user?.id]);
+  }, [activePage, workspaceReady, dayKey, user?.id]);
 
   /* Demais módulos */
   useEffect(() => {
-    if (!isAuthenticated || activePage !== "Dashboard") return;
+    if (!workspaceReady || activePage !== "Dashboard") return;
 
     let cancelled = false;
 
@@ -987,10 +990,10 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activePage, isAuthenticated, summaryRevision, dayKey, user?.id]);
+  }, [activePage, workspaceReady, summaryRevision, dayKey, user?.id]);
 
   useEffect(() => {
-    if (!isAuthenticated || activePage !== "Dashboard") return;
+    if (!workspaceReady || activePage !== "Dashboard") return;
     let cancelled = false;
     const days = lastDaysKeys(7);
 
@@ -1004,7 +1007,7 @@ function App() {
     });
 
     return () => { cancelled = true; };
-  }, [activePage, isAuthenticated, user?.id, dayKey, summaryRevision]);
+  }, [activePage, workspaceReady, user?.id, dayKey, summaryRevision]);
 
   const currentBalance = Number(balanceSummary.balance);
   const hasTransactions = transactions.length > 0;
@@ -1015,13 +1018,8 @@ function App() {
   );
   const incomeSpark = useMemo(() => buildDailyTotals(transactions, "income"), [transactions]);
   const expenseSpark = useMemo(() => buildDailyTotals(transactions, "expense"), [transactions]);
-  if (!isAuthenticated) {
-    const access = new URLSearchParams(window.location.search).get("acesso");
-    if (access === "entrar" || access === "cadastro") {
-      return <Login startWithRegistration={access === "cadastro"} />;
-    }
-    return <Landing logo={<LogoMark size={28} />} />;
-  }
+  if (!requestedAccountAccess) return <Landing logo={<LogoMark size={28} />} />;
+  if (!workspaceReady) return <Login startWithRegistration={access === "cadastro"} />;
 
   const isMac = /Mac|iPhone|iPad/i.test(navigator.platform);
   const accountName = user?.name || "Usuário";
