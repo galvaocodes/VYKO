@@ -1,8 +1,8 @@
 
-import { ApiError, api } from "./api";
+import { ApiError, api, setAccessToken } from "./api";
 
 // The production API can take about a minute to start after being idle.
-export const AUTH_TIMEOUT_MS = 70_000;
+const AUTH_TIMEOUT_MS = 70_000;
 
 async function authRequest<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
@@ -53,19 +53,16 @@ export const authService = {
 
     const token = await authRequest((signal) => api.post<TokenResponse>("/auth/login", formData, signal));
 
-    localStorage.setItem(
-      "vyko_access_token",
-      token.access_token,
-    );
-
-    return authRequest((signal) => this.getCurrentUser(signal));
-  },
-
-  async getCurrentUser(signal: AbortSignal): Promise<User> {
-    return api.get<User>("/auth/me", signal);
+    setAccessToken(token.access_token);
+    try {
+      return await authRequest((signal) => api.get<User>("/auth/me", signal));
+    } catch (error) {
+      setAccessToken(null);
+      throw error;
+    }
   },
 
   logout(): void {
-    localStorage.removeItem("vyko_access_token");
+    setAccessToken(null);
   },
 };

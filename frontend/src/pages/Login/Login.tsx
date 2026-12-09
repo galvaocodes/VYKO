@@ -30,9 +30,10 @@ const pillars = [
 ];
 
 export default function Login({ startWithRegistration = false }: { startWithRegistration?: boolean }) {
-  const { login, isLoading, sessionError } = useAuth();
+  const { login } = useAuth();
   const pageRef = useRef<HTMLElement>(null);
   const [showRegister, setShowRegister] = useState(startWithRegistration);
+  const [accountCreated, setAccountCreated] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,7 +76,13 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
   }
 
   if (showRegister) {
-    return <Register onBackToLogin={() => setShowRegister(false)} />;
+    return <Register onBackToLogin={() => setShowRegister(false)} onRegistered={(registeredEmail) => {
+      setEmail(registeredEmail);
+      setPassword("");
+      setError("");
+      setAccountCreated(true);
+      setShowRegister(false);
+    }} />;
   }
 
   return (
@@ -167,10 +174,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
               Bem-vindo <em>de volta.</em>
             </h1>
             <p>Entre na sua conta e continue de onde parou.</p>
-            <div aria-live="polite">
-              {isLoading && <p>Verificando sua sessão anterior…</p>}
-              {sessionError && <p>A sessão anterior não pôde ser recuperada. Você pode tentar entrar abaixo.</p>}
-            </div>
+            {accountCreated && <p role="status">Conta criada. Digite sua senha para entrar.</p>}
           </div>
 
           <form className="login-form" onSubmit={handleSubmit}>

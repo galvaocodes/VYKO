@@ -2,6 +2,12 @@
 const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8000";
 
+let accessToken: string | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -15,7 +21,6 @@ async function request<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const token = localStorage.getItem("vyko_access_token");
   const headers = new Headers(options.headers);
 
   if (options.body instanceof URLSearchParams) {
@@ -24,8 +29,8 @@ async function request<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
   const response = await fetch(`${API_URL}${endpoint}`, {

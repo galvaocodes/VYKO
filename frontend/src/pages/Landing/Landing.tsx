@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Activity, ArrowRight, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Target, Wallet } from "lucide-react";
-import { useAuth } from "../../contexts/AuthContext";
 import Showcase from "./Showcase";
 import "./Landing.css";
 
@@ -21,7 +20,7 @@ const initialTasks = [
 ];
 
 const steps = [
-  { title: "Crie sua conta", text: "Leva poucos instantes. Você já entra no painel." },
+  { title: "Crie sua conta", text: "Leva poucos instantes. Depois, entre com seu e-mail e senha." },
   { title: "Comece por uma área", text: "Escolha a que mais ajuda agora: tarefas, estudos ou finanças." },
   { title: "Volte amanhã", text: "Seu histórico fica guardado e o dia seguinte começa organizado." },
 ];
@@ -380,8 +379,6 @@ function HeroApp() {
 }
 
 export default function Landing({ logo }: { logo: ReactNode }) {
-  const { isAuthenticated, isLoading, sessionError, retrySession } = useAuth();
-
   return (
     <div className="vyko-landing" id="inicio">
       <WaterBackground />
@@ -395,14 +392,8 @@ export default function Landing({ logo }: { logo: ReactNode }) {
             <a href="#ferramentas">Ferramentas</a>
           </nav>
           <div className="landing-actions">
-            {isAuthenticated ? (
-              <a className="landing-btn landing-primary" href="?acesso=entrar">Abrir meu painel</a>
-            ) : (
-              <>
-                <a className="landing-btn landing-ghost" href="?acesso=entrar">Entrar</a>
-                <a className="landing-btn landing-primary" href="?acesso=cadastro">Criar conta</a>
-              </>
-            )}
+            <a className="landing-btn landing-ghost" href="?acesso=entrar">Entrar</a>
+            <a className="landing-btn landing-primary" href="?acesso=cadastro">Criar conta</a>
           </div>
         </div>
       </header>
@@ -415,19 +406,8 @@ export default function Landing({ logo }: { logo: ReactNode }) {
               <h1 id="landing-title">Toda a sua rotina.<br /><em>Em perspectiva.</em></h1>
               <p>Organize tarefas, estudos e dinheiro em um painel que ajuda você a agir hoje e preparar o dia de amanhã.</p>
               <div className="landing-hero-actions">
-                {!isAuthenticated && (
-                  <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=cadastro">Criar minha conta <ArrowRight size={15} aria-hidden="true" /></a>
-                )}
+                <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=cadastro">Criar minha conta <ArrowRight size={15} aria-hidden="true" /></a>
                 <a className="landing-tour-link" href="#rotina">Veja um dia no VYKO</a>
-              </div>
-              <div aria-live="polite">
-                {isLoading && <p className="landing-session">Verificando sua sessão…</p>}
-                {sessionError && (
-                  <div className="landing-session">
-                    <p>A conexão com o servidor falhou ao recuperar sua sessão.</p>
-                    <button type="button" className="landing-btn landing-ghost" onClick={retrySession}>Tentar novamente</button>
-                  </div>
-                )}
               </div>
             </div>
             <HeroApp />
@@ -449,7 +429,7 @@ export default function Landing({ logo }: { logo: ReactNode }) {
               <li className="landing-cell-cta" onPointerMove={spotlight}>
                 <h3>Tudo conectado</h3>
                 <p>Prazos, hábitos e gastos conversam entre si no mesmo painel.</p>
-                {!isAuthenticated && <a href="?acesso=cadastro">Criar minha conta <ArrowRight size={14} aria-hidden="true" /></a>}
+                <a href="?acesso=cadastro">Criar minha conta <ArrowRight size={14} aria-hidden="true" /></a>
               </li>
             </ul>
           </div>
@@ -473,14 +453,8 @@ export default function Landing({ logo }: { logo: ReactNode }) {
             <h2 id="landing-start">Qual é o seu próximo passo?</h2>
             <p>Amanhã você abre o painel e já sabe por onde começar.</p>
             <div className="landing-hero-actions">
-              {isAuthenticated ? (
-                <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=entrar">Abrir meu painel <ArrowRight size={15} aria-hidden="true" /></a>
-              ) : (
-                <>
-                  <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=cadastro">Criar minha conta <ArrowRight size={15} aria-hidden="true" /></a>
-                  <a className="landing-btn landing-btn-lg landing-ghost" href="?acesso=entrar">Já tenho conta</a>
-                </>
-              )}
+              <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=cadastro">Criar minha conta <ArrowRight size={15} aria-hidden="true" /></a>
+              <a className="landing-btn landing-btn-lg landing-ghost" href="?acesso=entrar">Já tenho conta</a>
             </div>
           </div>
         </section>
@@ -493,12 +467,7 @@ export default function Landing({ logo }: { logo: ReactNode }) {
             <p>Metas, finanças e rotina em um só lugar.</p>
           </div>
           <nav aria-label="Produto"><h3>Produto</h3><a href="#rotina">Como funciona</a><a href="#ferramentas">Ferramentas</a></nav>
-          <nav aria-label="Conta">
-            <h3>Conta</h3>
-            {isAuthenticated ? <a href="?acesso=entrar">Abrir meu painel</a> : (
-              <><a href="?acesso=entrar">Entrar</a><a href="?acesso=cadastro">Criar conta</a></>
-            )}
-          </nav>
+          <nav aria-label="Conta"><h3>Conta</h3><a href="?acesso=entrar">Entrar</a><a href="?acesso=cadastro">Criar conta</a></nav>
         </div>
         <div className="landing-wrap landing-legal"><small>© 2026 VYKO</small><a href="#inicio">Voltar ao início</a></div>
       </footer>

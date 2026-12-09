@@ -4,9 +4,6 @@ import type { User } from "../services/authService";
 interface AuthContextData {
   user: User | null;
   isAuthenticated: boolean;
-  isLoading: boolean;
-  sessionError: boolean;
-  retrySession: () => void;
   login: (email: string, password: string) => Promise<void>;
   register: (
     name: string,

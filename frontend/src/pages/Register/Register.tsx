@@ -22,6 +22,7 @@ import "./Register.css";
 
 interface RegisterProps {
   onBackToLogin: () => void;
+  onRegistered: (email: string) => void;
 }
 
 /* Curvas de nível do "relevo" — a distorção orgânica vem do filtro SVG. */
@@ -45,7 +46,7 @@ function getStrength(password: string) {
   return level;
 }
 
-export default function Register({ onBackToLogin }: RegisterProps) {
+export default function Register({ onBackToLogin, onRegistered }: RegisterProps) {
   const { register } = useAuth();
   const pageRef = useRef<HTMLElement>(null);
 
@@ -76,9 +77,8 @@ export default function Register({ onBackToLogin }: RegisterProps) {
     setIsSubmitting(true);
 
     try {
-      await register(name.trim(), email.trim(), password);
-
-      onBackToLogin();
+      const account = await register(name.trim(), email.trim(), password);
+      onRegistered(account.email);
     } catch (err) {
       setError(
         err instanceof Error
