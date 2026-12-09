@@ -73,6 +73,7 @@
 .landing-hero-copy > p { max-width: 42ch; margin: 22px 0 28px; color: var(--site-soft); font-size: 16px; text-shadow: 0 1px 16px #100e0cb3; }
 .landing-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .landing-hero-copy .landing-hero-actions { justify-content: flex-start; }
+.landing-hero-actions .landing-tour-link { display: inline-flex; align-items: center; min-height: 40px; padding-inline: 8px; color: var(--site-soft); text-decoration: underline; text-underline-offset: 4px; }
 .landing-hero-copy .landing-session { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; color: var(--site-soft); font-size: 13px; }
 
 /* Janela do produto */

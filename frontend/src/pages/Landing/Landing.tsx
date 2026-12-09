@@ -410,7 +410,7 @@ export default function Landing({ logo }: { logo: ReactNode }) {
               <p>Organize tarefas, estudos e dinheiro em um painel que ajuda você a agir hoje e preparar o dia de amanhã.</p>
               <div className="landing-hero-actions">
                 <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=cadastro">Criar minha conta <ArrowRight size={15} aria-hidden="true" /></a>
-                <a className="landing-btn landing-btn-lg landing-ghost" href="#rotina">Veja um dia no VYKO</a>
+                <a className="landing-tour-link" href="#rotina">Veja um dia no VYKO</a>
               </div>
               <div aria-live="polite">
                 {isLoading && <p className="landing-session">Verificando sua sessão…</p>}
