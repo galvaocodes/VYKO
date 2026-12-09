@@ -1,0 +1,128 @@
+:root {
+  --button-gold: var(--bronze-hi);
+  --button-ink: #211b18;
+  --button-selected: #704b28;
+}
+
+#root :is(
+  button,
+  summary,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  a.btn,
+  a.landing-btn,
+  a.well-video,
+  label.btn
+) {
+  background: var(--button-surface, var(--button-gold));
+  border-color: var(--button-edge, var(--button-gold));
+  border-radius: var(--button-radius, 9px);
+  color: var(--button-ink);
+}
+
+#root :is(button, a.btn, a.landing-btn, a.well-video, label.btn) :is(svg, span, strong, small, em) {
+  color: inherit;
+}
+
+#root :is(
+  button,
+  summary,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  a.btn,
+  a.landing-btn,
+  a.well-video,
+  label.btn
+):hover:not(:disabled, [aria-disabled="true"]) {
+  filter: brightness(1.08);
+}
+
+#root :is(button, input[type="button"], input[type="submit"], input[type="reset"]):is(:disabled, [aria-disabled="true"]) {
+  filter: none;
+  opacity: .55;
+}
+
+#root :is(button, a.btn, a.landing-btn):is(
+  .active,
+  .is-active,
+  .selected,
+  .checked,
+  .selected-expense,
+  .selected-income,
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-checked="true"],
+  [aria-current="page"],
+  [data-active="true"]
+) {
+  border-color: var(--button-selected);
+  box-shadow: inset 0 0 0 2px var(--button-selected);
+}
+
+#root :is(
+  button,
+  summary,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  a.btn,
+  a.landing-btn,
+  a.well-video
+):focus-visible,
+#root label.btn:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--button-gold);
+}
+
+#root input[type="file"]::file-selector-button {
+  background: var(--button-gold);
+  color: var(--button-ink);
+  border: 1px solid var(--button-gold);
+  border-radius: 9px;
+  padding: .5em .75em;
+  font: inherit;
+  cursor: pointer;
+}
+
+#root summary {
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+#root button.settings-switch { --button-radius: 999px; }
+#root button.settings-switch .settings-switch-thumb { background: var(--button-ink); }
+
+#root :is(button.swatch, .study-swatches button) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+#root .button-swatch {
+  display: grid;
+  place-items: center;
+  width: 62%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--button-ink) 40%, transparent);
+  border-radius: 50%;
+}
+
+#root .button-swatch svg { filter: drop-shadow(0 1px 2px #211b18); }
+
+/* Keep the timer's progress ring around its gold face. */
+#root button.study-clock-trigger {
+  --button-radius: 50%;
+  --button-edge: transparent;
+  --button-surface:
+    linear-gradient(var(--button-gold), var(--button-gold)) padding-box,
+    conic-gradient(var(--button-selected) var(--clock-progress), var(--line-strong) 0) border-box;
+}
+
+/* On charts, the plot stays visible above each gold date control. */
+#root .train-bars > button {
+  --button-surface: linear-gradient(to bottom, transparent var(--plot), var(--button-gold) var(--plot));
+  --button-radius: 5px;
+}
