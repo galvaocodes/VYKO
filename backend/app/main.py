@@ -9,6 +9,7 @@ from app.api.v1.goals import router as goals_router
 from app.api.v1.habits import router as habits_router
 from app.api.v1.tasks import router as tasks_router
 from app.api.v1.studies import router as studies_router
+from app.api.v1.wellness import router as wellness_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -39,6 +40,7 @@ app.include_router(goals_router)
 app.include_router(habits_router)
 app.include_router(tasks_router)
 app.include_router(studies_router)
+app.include_router(wellness_router)
 
 
 @app.get("/")
