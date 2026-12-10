@@ -10,6 +10,7 @@ from app.models.habit import Habit, HabitCompletion
 from app.models.study import StudySession, StudySubject
 from app.models.task import DailyPriority, Task
 from app.models.user import User
+from app.models.wellness import WellnessRecord, WellnessState
 from app.repositories.user_repository import (
     get_user_by_email,
     update_user,
@@ -73,8 +74,15 @@ def reset_workspace(db: Session, user: User, current_password: str) -> None:
     habit_ids = select(Habit.id).where(Habit.user_id == user_id)
 
     try:
+        db.execute(select(User.id).where(User.id == user_id).with_for_update())
+        state = db.get(WellnessState, user_id)
+        if state is None:
+            db.add(WellnessState(user_id=user_id, generation=1, revision=0))
+        else:
+            state.generation += 1
+            state.revision = 0
         db.execute(delete(HabitCompletion).where(HabitCompletion.habit_id.in_(habit_ids)))
-        for model in (DailyPriority, StudySession, StudySubject, Habit, Task, FinanceTransaction, Goal):
+        for model in (DailyPriority, StudySession, StudySubject, Habit, Task, FinanceTransaction, Goal, WellnessRecord):
             db.execute(delete(model).where(model.user_id == user_id))
 
         db.commit()
