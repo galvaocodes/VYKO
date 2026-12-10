@@ -19,6 +19,7 @@ function clearLocalWorkspaceData(userId: string) {
 
   if (userId) {
     keys.push(`vyko_day_plan:${userId}`);
+    keys.push(`vyko_task_focus:${userId}`);
     const budgetPrefix = `vyko_budget:${userId}:`;
     for (let index = 0; index < localStorage.length; index += 1) {
       const key = localStorage.key(index);
@@ -103,7 +104,7 @@ export default function WorkspaceReset({ userId, onReset }: WorkspaceResetProps)
         <div className="settings-panel-icon"><Download size={19} aria-hidden="true" /></div>
         <div>
           <h2>Exportar registros</h2>
-          <p>Baixe um arquivo JSON com tarefas, metas, movimentações, hábitos, conclusões, matérias, sessões de estudo e dados de Bem-estar deste navegador.</p>
+          <p>Baixe um arquivo JSON com tarefas, metas, movimentações, hábitos, conclusões, matérias, sessões de estudo e registros de Bem-estar.</p>
         </div>
       </div>
       <button type="button" className="settings-button primary" disabled={busy} onClick={exportRecords}>Baixar registros</button>
@@ -114,7 +115,7 @@ export default function WorkspaceReset({ userId, onReset }: WorkspaceResetProps)
         <div className="settings-panel-icon"><Trash2 size={19} aria-hidden="true" /></div>
         <div>
           <h2 id="settings-reset-title">Restaurar espaço de trabalho</h2>
-          <p>Apaga metas, movimentações financeiras, hábitos, tarefas, matérias, sessões de estudo e dados de Bem-estar deste navegador. Sua conta e suas preferências de aparência são mantidas.</p>
+          <p>Apaga metas, movimentações financeiras, hábitos, tarefas, matérias, sessões de estudo e registros de Bem-estar da conta. Sua conta e suas preferências de aparência são mantidas.</p>
         </div>
       </div>
 

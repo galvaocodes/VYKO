@@ -3,18 +3,14 @@ import { CalendarDays, Check, ChevronLeft, ChevronRight, Dumbbell, LayoutDashboa
 import PhotoField from "./PhotoField";
 import { dayKey, useWellness } from "./wellness";
 import { equipment, templates, type WorkoutModel } from "./trainingLibrary";
-import Questionnaire, { type Answers } from "./Questionnaire";
-import CardioStudio, { type CardioRecord } from "./CardioStudio";
+import Questionnaire from "./Questionnaire";
+import CardioStudio from "./CardioStudio";
+import { trainingRecords, type TrainingData, type Visit, type WorkoutResume } from "./wellnessRecords";
 import { experience, restrictionChoices, trainingSteps } from "./wellnessQuestions";
 import { TrainingModels, TrainingModalities } from "./TrainingLibraryView";
 import TrainingDashboard from "./TrainingDashboard";
 import "./Wellness.css";
 
-type Exercise = { id: string; name: string; dose: string; equipmentIndex?: number; photo?: string };
-type Plan = { id: string; name: string; exercises: Exercise[] };
-type Visit = { day: string; planId: string; title: string; photo: string; done: Record<string, boolean>; loads: Record<string, string> };
-type TrainingData = { plans: Plan[]; visits: Record<string, Visit>; profile?: Answers; cardio?: CardioRecord[] };
-const initial: TrainingData = { plans: [], visits: {} };
 const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const fullDate = (date: string) => new Date(date + "T12:00").toLocaleDateString("pt-BR", { dateStyle: "long" });
 const sections = [
@@ -24,14 +20,14 @@ const sections = [
   { name: "Calendário", icon: CalendarDays },
 ];
 
-export default function Training({ userId }: { userId: string }) {
-  const { data, save, busy, error } = useWellness(`training:${userId}`, initial);
-  const [tab, setTab] = useState("Meu painel");
+export default function Training({ userId, resume }: { userId: string; resume?: WorkoutResume }) {
+  const { data, save, busy, error, refresh } = useWellness(userId, trainingRecords);
+  const [tab, setTab] = useState(resume ? "Sessão" : "Meu painel");
   const [cardioChoice, setCardioChoice] = useState<string | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
-  const [day, setDay] = useState(dayKey);
+  const [day, setDay] = useState(() => resume?.day ?? dayKey());
   const [month, setMonth] = useState(() => dayKey().slice(0, 7));
-  const [planId, setPlanId] = useState("");
+  const [planId, setPlanId] = useState(resume?.planId ?? "");
   const [photo, setPhoto] = useState("");
   const [photoRemoved, setPhotoRemoved] = useState(false);
   const [exercisePhoto, setExercisePhoto] = useState("");
@@ -43,7 +39,11 @@ export default function Training({ userId }: { userId: string }) {
     return true;
   }
 
-  if (!data) return <section className="well-page well-training" role="status">{error || "Carregando seu treino…"}</section>;
+  const syncError = error && <div className="well-error">
+    <p role="alert">{error}</p>
+    <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void refresh()}>Tentar novamente</button>
+  </div>;
+  if (!data) return <section className="well-page well-training">{syncError || <p role="status">Carregando seu treino…</p>}</section>;
 
   const plan = data.plans.find((item) => item.id === planId) ?? data.plans[0];
   const visitKey = `${day}:${plan?.id ?? "free"}`;
@@ -101,7 +101,7 @@ export default function Training({ userId }: { userId: string }) {
       <header className="well-hero well-hero-training"><div><Dumbbell size={24} aria-hidden="true" /><h1>Treino</h1><p>Configure seu espaço de treino.</p></div>
         {profile && <button type="button" className="btn btn-ghost" onClick={() => setEditingProfile(false)}>Voltar ao painel</button>}
       </header>
-      {error && <p className="well-error" role="alert">{error}</p>}
+      {syncError}
       <Questionnaire title="Seu perfil de treino" steps={trainingSteps} initial={profile ?? {}} busy={busy} onSave={async (answers) => {
         if (await update({ ...data, profile: answers }, "Painel de treino atualizado.")) { setEditingProfile(false); setTab("Meu painel"); }
       }} />
@@ -151,7 +151,7 @@ export default function Training({ userId }: { userId: string }) {
       <nav className="well-tabs train-nav" aria-label="Seções de Treino">
         {sections.map(({ name, icon: Icon }) => <button type="button" key={name} aria-pressed={tab === name} onClick={() => setTab(name)}><Icon size={17} aria-hidden="true" />{name}</button>)}
       </nav>
-      {error && <p className="well-error" role="alert">{error}</p>}
+      {syncError}
       <p className="well-feedback" role="status">{feedback}</p>
 
       {tab === "Meu painel" && <TrainingDashboard visits={Object.values(data.visits)} cardio={savedCardio}
@@ -160,7 +160,7 @@ export default function Training({ userId }: { userId: string }) {
         recommendation={recommendation} busy={busy} onSession={openToday} onCardio={openCardio}
         onCalendar={() => { setMonth(today.slice(0, 7)); setSessionDay(today); setTab("Calendário"); }} />}
 
-      {tab === "Cardio" && <CardioStudio limited={limited} advanced={advanced} initialMinutes={short ? 5 : 15} initialEquipment={cardioChoice ?? preferredCardio} busy={busy} onSave={(entry) => update({ ...data, cardio: [...savedCardio, { ...entry, date: dayKey() }] }, "Cardio salvo no seu painel.")} />}
+      {tab === "Cardio" && <CardioStudio limited={limited} advanced={advanced} initialMinutes={short ? 5 : 15} initialEquipment={cardioChoice ?? preferredCardio} busy={busy} onSave={(entry) => update({ ...data, cardio: [...savedCardio, { ...entry, id: crypto.randomUUID(), date: dayKey() }] }, "Cardio salvo no seu painel.")} />}
 
       {tab === "Sessão" && (
         <div className="well-grid">
@@ -322,7 +322,7 @@ export default function Training({ userId }: { userId: string }) {
           </section>
         </div>
       )}
-      <p className="train-local">Fichas, cargas e fotos ficam neste navegador.</p>
+      <p className="train-local">Fichas, cargas e fotos são sincronizadas com sua conta.</p>
     </section>
   );
 }

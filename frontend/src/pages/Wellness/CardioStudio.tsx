@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Activity, Pause, Play, RotateCcw } from "lucide-react";
+import type { CardioRecord } from "./wellnessRecords";
 
 const cardioEquipment = ["Esteira", "Bicicleta ergométrica", "Elíptico", "Remo ergométrico", "Simulador de escada", "Caminhada ao ar livre"];
 const durations = [5, 10, 15, 20, 30];
 const intensities = ["Leve", "Moderado", "Elevado"] as const;
 type Intensity = typeof intensities[number];
 type Phase = { title: string; seconds: number; hint: string };
-export type CardioRecord = { date: string; equipment: string; intensity: Intensity; minutes: number };
 const easy = "Ritmo confortável. Você consegue conversar normalmente.";
 const moderate = "Você consegue falar uma frase, mas cantar fica difícil.";
 const strong = "Você só consegue falar poucas palavras sem pausar para respirar.";

@@ -31,6 +31,7 @@ import {
 import { useAuth } from "./contexts/AuthContext";
 import DashboardGuide from "./pages/Dashboard/DashboardGuide";
 import TodayAttention from "./pages/Dashboard/TodayAttention";
+import TrainingResume from "./pages/Dashboard/TrainingResume";
 import Landing from "./pages/Landing/Landing";
 import Login from "./pages/Login/Login";
 import Profile from "./pages/Profile/Profile";
@@ -41,6 +42,7 @@ import Productivity from "./pages/Productivity/Productivity";
 import Studies from "./pages/Studies/Studies";
 import Nutrition from "./pages/Wellness/Nutrition";
 import Training from "./pages/Wellness/Training";
+import type { WorkoutResume } from "./pages/Wellness/wellnessRecords";
 import Calendar from "./pages/Calendar/Calendar";
 import SettingsPage, { type SettingsSection, type SiteTheme } from "./pages/Settings/Settings";
 
@@ -800,7 +802,12 @@ function App() {
     };
   }, []);
 
-  const [{ activePage, create, target }, setNavigation] = useState<{ activePage: string; create: QuickAction["create"] | null; target?: string }>({
+  const [{ activePage, create, target, workout }, setNavigation] = useState<{
+    activePage: string;
+    create: QuickAction["create"] | null;
+    target?: string;
+    workout?: WorkoutResume;
+  }>({
     activePage: "Dashboard",
     create: null,
   });
@@ -1199,6 +1206,9 @@ function App() {
         onComplete={() => setSummaryRevision((revision) => revision + 1)}
       />
 
+      {user && <TrainingResume userId={String(user.id)} today={toKey(today)}
+        onResume={(workout) => setNavigation({ activePage: "Treino", create: null, workout })} />}
+
       {recommendations.length > 0 && (
         <section className="card dashboard-recommendations" aria-labelledby="dashboard-recommendations-title">
           <h2 id="dashboard-recommendations-title">Próximos passos</h2>
@@ -1595,7 +1605,7 @@ function App() {
           ) : activePage === "Nutrição" && user ? (
             <Nutrition key={user.id} userId={String(user.id)} />
           ) : activePage === "Treino" && user ? (
-            <Training key={user.id} userId={String(user.id)} />
+            <Training key={user.id} userId={String(user.id)} resume={workout} />
           ) : activePage === "Configurações" ? (
             <SettingsPage
               userId={String(user?.id ?? "")}

@@ -6,6 +6,7 @@ import habitService from "../../services/habitService";
 import taskService from "../../services/taskService";
 import type { Habit } from "../../types/habit";
 import type { Task } from "../../types/task";
+import TaskFocus from "./TaskFocus";
 
 const priority = { high: 0, medium: 1, low: 2 };
 
@@ -200,6 +201,7 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
               </li>
             )}
           </ul>
+          <TaskFocus userId={userId} task={due[0]} />
           <div className="attention-links">
             <button type="button" className="link" onClick={() => onNavigate("Produtividade")}>Tarefas{due.length > 3 ? ` (${due.length})` : ""}</button>
             <button type="button" className="link" onClick={() => onNavigate("Hábitos")}>Hábitos{habits.length > 2 ? ` (${habits.length})` : ""}</button>

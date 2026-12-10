@@ -1283,6 +1283,16 @@
 .attention-heading .sub { margin: 0; }
 .attention-heading .btn { flex: none; }
 .attention-list .attention-first { border-inline-start: 3px solid var(--bronze); }
+.focus-task-action { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 5px 8px; max-width: 100%; margin-top: 12px; text-align: left; white-space: normal; }
+.focus-task-action span { color: var(--ink-2); overflow-wrap: anywhere; }
+.task-focus-dialog { text-align: center; }
+.task-focus-dialog p { color: var(--ink-2); overflow-wrap: anywhere; }
+.task-focus-time { display: block; margin-block: 14px; font: 650 clamp(36px, 11vw, 60px)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.task-focus-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.dashboard-training-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.dashboard-training-resume > div { min-width: 0; }
+.dashboard-training-resume h2 { font-size: 17px; }
+.dashboard-training-resume p { color: var(--ink-2); overflow-wrap: anywhere; }
 .goal-card:focus { outline: 2px solid var(--bronze); outline-offset: 4px; scroll-margin-block-start: calc(var(--topbar-h) + 24px); }
 @media (max-width: 560px) {
   .dashboard .dashboard-greeting { min-height: 0; gap: 14px; }

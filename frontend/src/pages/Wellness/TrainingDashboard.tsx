@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Activity, ArrowRight, CalendarDays, CircleCheck, Crosshair, Dumbbell, Play, Sparkles, Timer } from "lucide-react";
-import type { CardioRecord } from "./CardioStudio";
+import type { CardioRecord } from "./wellnessRecords";
 import { dayKey } from "./wellness";
 import "./TrainingDashboard.css";
 

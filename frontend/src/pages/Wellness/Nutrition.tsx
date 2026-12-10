@@ -5,16 +5,12 @@ import Questionnaire, { type Answers } from "./Questionnaire";
 import { nutritionSteps, restrictionChoices } from "./wellnessQuestions";
 import PhotoField from "./PhotoField";
 import { dayKey, useWellness } from "./wellness";
+import { nutritionRecords, type NutritionData } from "./wellnessRecords";
 import "./Wellness.css";
 
-type Profile = { goal: string; rhythm: string; answers?: Answers };
-type Meal = { id: string; day: string; type: string; notes: string; photo: string };
-type Entry = { id: string; day: string; title: string; done: boolean; moment?: string };
-type NutritionData = { profile: Profile | null; meals: Meal[]; plan: Entry[]; weights: Record<string, number> };
-const initial: NutritionData = { profile: null, meals: [], plan: [], weights: {} };
 const weightGoals = new Set(["Acompanhar meu peso", "Manter o peso", "Reduzir o peso", "Aumentar o peso"]);
 
-function recommendedTab(profile: Profile | null) {
+function recommendedTab(profile: NutritionData["profile"]) {
   if (profile && weightGoals.has(profile.goal)) return "Peso";
   if (profile?.goal === "Seguir meu plano nutricional" || profile?.rhythm === "Planejar com antecedência") return "Plano";
   return "Diário";
@@ -23,7 +19,7 @@ const mealTypes = ["Café da manhã", "Almoço", "Lanche", "Jantar", "Outra refe
 const kg = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
 
 export default function Nutrition({ userId }: { userId: string }) {
-  const { data, save, busy, error } = useWellness(`nutrition:${userId}`, initial);
+  const { data, save, busy, error, refresh } = useWellness(userId, nutritionRecords);
   const [day, setDay] = useState(dayKey);
   const [selectedTab, setTab] = useState<string | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -36,7 +32,11 @@ export default function Nutrition({ userId }: { userId: string }) {
     return true;
   }
 
-  if (!data) return <section className="well-page" role="status">{error || "Carregando seu diário…"}</section>;
+  const syncError = error && <div className="well-error">
+    <p role="alert">{error}</p>
+    <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void refresh()}>Tentar novamente</button>
+  </div>;
+  if (!data) return <section className="well-page">{syncError || <p role="status">Carregando seu diário…</p>}</section>;
   const tab = selectedTab ?? "Meu painel";
   const weights = Object.entries(data.weights).sort(([first], [second]) => first.localeCompare(second));
   const lastWeight = weights.at(-1)?.[1];
@@ -72,7 +72,7 @@ export default function Nutrition({ userId }: { userId: string }) {
         {data.profile && <div className="nutrition-hero-goal"><span>Seu objetivo</span><strong>{data.profile.goal}</strong><button type="button" className="btn btn-ghost" onClick={() => setEditingProfile(!editingProfile)}>{editingProfile ? "Voltar aos registros" : "Editar objetivo"}</button></div>}
       </header>
 
-      {error && <p className="well-error" role="alert">{error}</p>}
+      {syncError}
       <p role="status" className="well-feedback">{feedback}</p>
       {!data.profile || editingProfile ? (
         <Questionnaire title="Seu perfil de nutrição" steps={nutritionSteps}
@@ -194,7 +194,7 @@ export default function Nutrition({ userId }: { userId: string }) {
           )}
         </>
       )}
-      <small className="well-muted">Registros e fotos ficam neste navegador.</small>
+      <small className="well-muted">Registros e fotos são sincronizados com sua conta.</small>
     </section>
   );
 }

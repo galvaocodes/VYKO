@@ -64,10 +64,11 @@ export const api = {
       signal,
     }),
 
-  patch: <T>(endpoint: string, data: unknown) =>
+  patch: <T>(endpoint: string, data: unknown, signal?: AbortSignal) =>
     request<T>(endpoint, {
       method: "PATCH",
       body: JSON.stringify(data),
+      signal,
     }),
 
   delete: <T>(endpoint: string) =>
