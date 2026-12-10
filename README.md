@@ -10,11 +10,13 @@ O VYKO reúne tarefas, calendário, hábitos, estudos, metas, finanças, treino 
 
 ## O VYKO em uso
 
-### Do notebook à academia
+### Conheça o VYKO em 45 segundos
 
-[![Assista ao vídeo de 38 segundos mostrando um treino iniciado no notebook e retomado no celular](docs/images/vyko-treino-video.webp)](https://cdn.jsdelivr.net/gh/galvaocodes/VYKO@4954ad38dccb3b7503f8377626471ab7374d89ec/docs/videos/vyko-treino-notebook-celular.mp4)
+[![Assista à apresentação do VYKO no notebook e no celular](docs/images/vyko-apresentacao-video.webp)](https://cdn.jsdelivr.net/gh/galvaocodes/VYKO@main/docs/videos/vyko-apresentacao.mp4)
 
-No vídeo, Alex marca um exercício no notebook, abre **Retomar treino** no celular com a mesma conta e conclui o próximo exercício. A demonstração usa dados fictícios e a versão móvel do VYKO emulada no navegador. [Arquivo MP4 no repositório](docs/videos/vyko-treino-notebook-celular.mp4).
+Acompanhe a rotina de Alex no painel, calendário, tarefas, hábitos, estudos, finanças e metas. Veja também como retomar um treino no celular e registrar refeições. A demonstração usa dados fictícios e a versão móvel do VYKO emulada no navegador.
+
+[Arquivo MP4 no repositório](docs/videos/vyko-apresentacao.mp4) · [Demonstração da sincronização do treino](https://cdn.jsdelivr.net/gh/galvaocodes/VYKO@4954ad38dccb3b7503f8377626471ab7374d89ec/docs/videos/vyko-treino-notebook-celular.mp4)
 
 **No notebook**, o painel reúne prioridades, próximos passos e os indicadores da rotina.
 
@@ -24,7 +26,7 @@ No vídeo, Alex marca um exercício no notebook, abre **Retomar treino** no celu
 
 <img src="docs/images/vyko-celular.webp" width="340" alt="Painel de Treino do VYKO no celular com treino em andamento, gráfico semanal e barra inferior de navegação">
 
-As capturas foram feitas na aplicação com dados fictícios. No vídeo, as fotos dos aparelhos são de [Tyler Read / PTPioneer (CC BY 2.0)](https://creativecommons.org/licenses/by/2.0/) e de [Teddyhtsai (CC0)](https://commons.wikimedia.org/wiki/File:Diverging_Lat_Pulldown_Machine.jpg).
+As capturas foram feitas na aplicação com dados fictícios. Nos vídeos, as fotos dos aparelhos são de [Tyler Read / PTPioneer (CC BY 2.0)](https://creativecommons.org/licenses/by/2.0/) e de [Teddyhtsai (CC0)](https://commons.wikimedia.org/wiki/File:Diverging_Lat_Pulldown_Machine.jpg).
 
 ## O que você pode fazer
 
