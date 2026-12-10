@@ -38,24 +38,24 @@ const prefersReduced = () => typeof window !== "undefined" && window.matchMedia(
 function useInView<T extends HTMLElement>(threshold = 0.3, once = true) {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
+  const observes = "IntersectionObserver" in window && !(once && prefersReduced());
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (!("IntersectionObserver" in window) || (once && prefersReduced())) { setInView(true); return; }
+    if (!el || !observes) return;
     const io = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { setInView(true); if (once) io.disconnect(); } else if (!once) setInView(false);
     }, { threshold });
     io.observe(el);
     return () => io.disconnect();
-  }, [threshold, once]);
-  return [ref, inView] as const;
+  }, [threshold, once, observes]);
+  return [ref, !observes || inView] as const;
 }
 
 function useCountUp(target: number, active: boolean, duration = 1400) {
   const [value, setValue] = useState(0);
+  const reduced = prefersReduced();
   useEffect(() => {
-    if (!active) return;
-    if (prefersReduced()) { setValue(target); return; }
+    if (!active || reduced) return;
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -65,8 +65,8 @@ function useCountUp(target: number, active: boolean, duration = 1400) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, active, duration]);
-  return value;
+  }, [target, active, duration, reduced]);
+  return active && reduced ? target : value;
 }
 
 const fmtMinutes = (m: number) => {
@@ -308,7 +308,10 @@ function HeroApp() {
   const focus = useCountUp(265, mounted, 1600);
   const budget = useCountUp(840, mounted, 1600);
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     if (!auto || !onScreen || prefersReduced()) return;

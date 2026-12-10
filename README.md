@@ -1,66 +1,116 @@
-
 # VYKO
 
-**A personal life management application.**
+**Organização pessoal para planejar o dia e continuar de onde você parou.**
 
-VYKO is a personal life management application designed to help people organize different areas of their lives in one place.
+O VYKO reúne tarefas, calendário, hábitos, estudos, metas, finanças, treino e nutrição em um só espaço. O painel mostra o que pede atenção hoje, guarda a prioridade de amanhã e dá acesso direto à próxima ação.
 
-The project focuses on simplicity, organization, and productivity, bringing together tools for managing finances, studies, habits, tasks, goals, and daily routines.
+[**Acessar o VYKO**](https://vyko-umber.vercel.app/) · [Rodar localmente](#rodar-localmente) · [Arquitetura](docs/architecture/README.md) · [Documentação da API](docs/api/README.md)
 
-## Overview
+[![CI](https://github.com/galvaocodes/VYKO/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/galvaocodes/VYKO/actions/workflows/ci.yml)
 
-VYKO aims to provide a centralized environment where users can manage their personal information, track their progress, and develop better organizational habits.
+## O VYKO em uso
 
-## Main Modules
+**No notebook**, o painel reúne prioridades, próximos passos e os indicadores da rotina.
 
-- **Finance:** income, expenses, accounts, and financial goals.
-- **Studies:** courses, learning progress, and study sessions.
-- **Habits:** habit tracking and consistency.
-- **Productivity:** tasks, priorities, and deadlines.
-- **Goals:** personal goals, milestones, and progress.
-- **Dashboard:** an overview of important information.
+![Painel do VYKO no notebook com prioridades do dia, planejamento de amanhã e indicadores mensais](docs/images/vyko-notebook.webp)
 
-## Technology Stack
+**No celular**, a barra inferior mantém o Treino à mão. A sessão, o cardio e o histórico ficam acessíveis no mesmo espaço.
 
-The technologies below are the proposed stack and may evolve during development.
+<img src="docs/images/vyko-celular.webp" width="340" alt="Painel de Treino do VYKO no celular com treino em andamento, gráfico semanal e barra inferior de navegação">
 
-- Frontend: React and TypeScript
-- Backend: Python and FastAPI
-- Database: PostgreSQL
-- Version Control: Git and GitHub
+As capturas foram feitas na aplicação com dados fictícios.
 
-## Project Architecture
+## O que você pode fazer
 
-VYKO is planned as a modular monolithic application, with a clear separation between frontend, backend, database, and documentation.
+| Área | Exemplo de uso |
+| --- | --- |
+| Painel e calendário | Definir a prioridade de amanhã, iniciar o foco de uma tarefa e retomar um treino em andamento. |
+| Produtividade, hábitos e metas | Registrar tarefas, acompanhar hábitos e atualizar o progresso dos objetivos. |
+| Estudos | Organizar matérias, usar o cronômetro de foco e acompanhar o histórico de sessões. |
+| Finanças | Registrar movimentações, acompanhar o orçamento e analisar receitas e despesas. |
+| Treino e nutrição | Registrar exercícios, cargas, cardio, refeições, fotos e peso. Consultar o histórico em outro dispositivo com a mesma conta. |
 
-## Project Status
+## Como foi construído
 
-<em>In development.</em>
+- **Frontend** com React, TypeScript e Vite. A navegação usa barra lateral no notebook e atalhos inferiores no celular.
+- **API** com FastAPI, SQLAlchemy e PostgreSQL. O Alembic versiona as mudanças no banco.
+- **Sincronização** por conta e por registro. Os dados antigos do navegador são importados ao abrir Treino ou Nutrição, e a API detecta quando outro dispositivo alterou o mesmo registro.
+- **Publicação** no Vercel para o frontend, no Render para a API e no Neon para o banco de produção.
 
-VYKO is being built step by step, with a focus on clean architecture, maintainability, security, and practical learning.
-
-## Repository Structure
-
-```text
+~~~text
 VYKO/
-├── frontend/
+├── .github/workflows/ci.yml  # Verificações do GitHub Actions
+├── frontend/                # Interface web
 ├── backend/
-├── database/
-├── docs/
-├── tests/
-├── .env.example
-├── .gitignore
-└── README.md
-```
+│   ├── app/                 # API, modelos e regras do produto
+│   ├── migrations/          # Migrações do PostgreSQL
+│   └── tests/               # Testes unitários e de integração
+├── docs/                    # Arquitetura, API, banco e instruções
+└── .env.example             # Configuração local de exemplo
+~~~
 
-## Goals
+## Rodar localmente
 
-- Centralize personal organization.
-- Improve visibility over daily activities and progress.
-- Encourage consistency in habits and studies.
-- Provide a clear overview of personal finances and goals.
-- Build a maintainable and well-structured application.
+Você precisa de **Python 3.14**, **Node.js 24**, **npm** e um banco **PostgreSQL**.
 
----
+### 1. Prepare o banco e o ambiente
 
-**VYKO** — Organize your life. Your way.
+~~~bash
+git clone https://github.com/galvaocodes/VYKO.git
+cd VYKO
+~~~
+
+Crie um banco local vazio chamado `vyko`. Na raiz do repositório, copie `.env.example` para `.env` e preencha a conexão e a chave de assinatura.
+
+~~~dotenv
+DATABASE_URL=postgresql+psycopg://USUARIO:SENHA@localhost:5432/vyko
+SECRET_KEY=SUBSTITUA_POR_UMA_CHAVE_LOCAL_ALEATORIA
+FRONTEND_URL=http://localhost:5173
+~~~
+
+Para gerar a chave, rode `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Se a senha do PostgreSQL tiver caracteres reservados de URL, use a forma codificada na string de conexão.
+
+### 2. Rode a API
+
+**Windows (PowerShell)**
+
+~~~powershell
+cd backend
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+~~~
+
+**macOS ou Linux**
+
+~~~bash
+cd backend
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m alembic upgrade head
+.venv/bin/python -m uvicorn app.main:app --reload
+~~~
+
+A API fica em [localhost:8000](http://localhost:8000/) e a documentação interativa em [localhost:8000/docs](http://localhost:8000/docs).
+
+### 3. Rode o frontend
+
+Abra outro terminal na raiz do repositório.
+
+~~~bash
+cd frontend
+npm ci
+npm run dev
+~~~
+
+Abra [localhost:5173](http://localhost:5173/) e crie uma conta local. Se usar a API em outro endereço, defina `VITE_API_URL` em `frontend/.env.local`.
+
+## Verificações
+
+O GitHub Actions roda em pushes e pull requests para a `main`. Ele valida o frontend com ESLint e o build do Vite, aplica a cadeia de migrações em um PostgreSQL vazio e executa os testes da API.
+
+- **Frontend.** Rode `npm run lint` e `npm run build` dentro de `frontend/`.
+- **Backend.** Dentro de `backend/`, ative o ambiente virtual e instale `requirements-dev.txt`. Os testes usam SQLite temporário. Consulte os [comandos para rodar os testes](docs/requirements/README.md#testes-do-backend).
+
+Projeto desenvolvido por [Mariana Galvão](https://github.com/galvaocodes).

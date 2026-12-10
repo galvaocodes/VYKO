@@ -8,17 +8,17 @@ const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefe
 function useInView<T extends HTMLElement>(threshold = 0.25) {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
+  const observes = "IntersectionObserver" in window && !reduced();
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (!("IntersectionObserver" in window) || reduced()) { setInView(true); return; }
+    if (!el || !observes) return;
     const io = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { setInView(true); io.disconnect(); }
     }, { threshold });
     io.observe(el);
     return () => io.disconnect();
-  }, [threshold]);
-  return [ref, inView] as const;
+  }, [threshold, observes]);
+  return [ref, !observes || inView] as const;
 }
 
 function spotlight(e: ReactPointerEvent<HTMLElement>) {

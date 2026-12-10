@@ -11,7 +11,7 @@ async function authRequest<T>(request: (signal: AbortSignal) => Promise<T>): Pro
     return await request(controller.signal);
   } catch (error) {
     if (error instanceof ApiError && error.status < 500) throw error;
-    throw new Error("O servidor do VYKO não respondeu. Tente novamente em instantes.");
+    throw new Error("O servidor do VYKO não respondeu. Tente novamente em instantes.", { cause: error });
   } finally {
     window.clearTimeout(timeout);
   }

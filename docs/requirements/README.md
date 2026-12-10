@@ -84,7 +84,7 @@ npm install
 
 The backend requires environment variables for application configuration, database access and authentication.
 
-Create a `.env` file inside the `backend/` directory.
+Copy `.env.example` to `.env` at the repository root. Use `postgresql+psycopg://` for the PostgreSQL connection URL.
 
 Required variables:
 
@@ -105,91 +105,41 @@ The frontend uses:
 
 Never commit `.env` files, database credentials or secret keys to version control.
 
-## 6. Local Development Requirements
+## Desenvolvimento local
 
-Recommended tools:
+Siga o [guia de instalação no README principal](../../README.md#rodar-localmente). Ele cobre a criação do banco, a configuração do ambiente, as migrações do Alembic e os comandos de inicialização para Windows, macOS e Linux.
 
-- Python with pip.
-- Node.js with npm.
-- PostgreSQL database or a configured Neon database.
-- Git.
-- A code editor such as Visual Studio Code.
+## Testes do backend
 
-## 7. Running the Application
+Use um terminal separado, entre em `backend/` e ative o ambiente virtual. As variáveis abaixo isolam os testes das configurações do banco de desenvolvimento e produção.
 
-### Backend
+### Windows (PowerShell)
 
-Open a terminal:
+~~~powershell
+python -m pip install -r requirements-dev.txt
+$env:DATABASE_URL = 'sqlite:///:memory:'
+$env:SECRET_KEY = 'vyko-local-test-key-not-for-production'
+python -m pytest -q
+~~~
 
-```bash
-cd backend
-```
+### macOS ou Linux
 
-Create and activate a virtual environment:
+~~~bash
+python -m pip install -r requirements-dev.txt
+DATABASE_URL='sqlite:///:memory:' SECRET_KEY='vyko-local-test-key-not-for-production' python -m pytest -q
+~~~
 
-```bash
-python -m venv .venv
-```
+## Validação do frontend
 
-On Windows PowerShell:
+Execute dentro de `frontend/`.
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Start the API:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-The backend runs locally at:
-
-`http://127.0.0.1:8000`
-
-Interactive API documentation:
-
-`http://127.0.0.1:8000/docs`
-
-### Frontend
-
-Open another terminal:
-
-```bash
-cd frontend
-```
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Start the development server:
-
-```bash
-npm run dev
-```
-
-Vite displays the local frontend address in the terminal, normally:
-
-`http://localhost:5173`
-
-## 8. Production Build
-
-To generate the frontend production build:
-
-```bash
+~~~bash
+npm ci
+npm run lint
 npm run build
-```
+~~~
 
-The generated files are placed in the `frontend/dist/` directory.
+O build fica em `frontend/dist/`. O [GitHub Actions](https://github.com/galvaocodes/VYKO/actions/workflows/ci.yml) executa essas verificações, testa as migrações em um banco PostgreSQL vazio e roda a suíte do backend.
 
 ## 9. Deployment
 
