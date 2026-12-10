@@ -10,6 +10,12 @@ O VYKO reúne tarefas, calendário, hábitos, estudos, metas, finanças, treino 
 
 ## O VYKO em uso
 
+### Do notebook à academia
+
+[![Assista ao vídeo de 38 segundos mostrando um treino iniciado no notebook e retomado no celular](docs/images/vyko-treino-video.webp)](docs/videos/vyko-treino-notebook-celular.mp4)
+
+No vídeo, Alex marca um exercício no notebook, abre **Retomar treino** no celular com a mesma conta e conclui o próximo exercício. A demonstração usa dados fictícios e a versão móvel do VYKO emulada no navegador.
+
 **No notebook**, o painel reúne prioridades, próximos passos e os indicadores da rotina.
 
 ![Painel do VYKO no notebook com prioridades do dia, planejamento de amanhã e indicadores mensais](docs/images/vyko-notebook.webp)
@@ -18,7 +24,7 @@ O VYKO reúne tarefas, calendário, hábitos, estudos, metas, finanças, treino 
 
 <img src="docs/images/vyko-celular.webp" width="340" alt="Painel de Treino do VYKO no celular com treino em andamento, gráfico semanal e barra inferior de navegação">
 
-As capturas foram feitas na aplicação com dados fictícios.
+As capturas foram feitas na aplicação com dados fictícios. No vídeo, as fotos dos aparelhos são de [Tyler Read / PTPioneer (CC BY 2.0)](https://creativecommons.org/licenses/by/2.0/) e de [Teddyhtsai (CC0)](https://commons.wikimedia.org/wiki/File:Diverging_Lat_Pulldown_Machine.jpg).
 
 ## O que você pode fazer
 
