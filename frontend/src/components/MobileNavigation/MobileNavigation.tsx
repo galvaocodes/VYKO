@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Ellipsis, Settings, X, type LucideIcon } from "lucide-react";
 
 type Destination = { label: string; icon: LucideIcon };
@@ -6,6 +6,7 @@ type Props = {
   destinations: Destination[];
   activePage: string;
   onNavigate: (page: string) => void;
+  resume: ReactNode;
 };
 
 const shortcuts = [
@@ -15,7 +16,7 @@ const shortcuts = [
   { page: "Treino", label: "Treino" },
 ];
 
-export default function MobileNavigation({ destinations, activePage, onNavigate }: Props) {
+export default function MobileNavigation({ destinations, activePage, onNavigate, resume }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pages = [...destinations, { label: "Configurações", icon: Settings }];
   const activeShortcut = shortcuts.some(({ page }) => page === activePage);
@@ -29,22 +30,25 @@ export default function MobileNavigation({ destinations, activePage, onNavigate 
 
   return (
     <>
-      <nav className="mobile-navigation" aria-label="Navegação móvel">
-        {shortcuts.map(({ page, label }) => {
-          const Icon = pages.find((item) => item.label === page)?.icon;
-          return (
-            <button key={page} type="button" aria-current={activePage === page ? "page" : undefined} onClick={() => onNavigate(page)}>
-              {Icon && <Icon size={20} aria-hidden="true" />}
-              <span>{label}</span>
-            </button>
-          );
-        })}
-        <button type="button" aria-haspopup="dialog" aria-controls="mobile-modules" data-active={!activeShortcut}
-          onClick={() => dialog.current?.showModal()}>
-          <Ellipsis size={20} aria-hidden="true" />
-          <span>Mais</span>
-        </button>
-      </nav>
+      <div className="mobile-dock">
+        {resume}
+        <nav className="mobile-navigation" aria-label="Navegação móvel">
+          {shortcuts.map(({ page, label }) => {
+            const Icon = pages.find((item) => item.label === page)?.icon;
+            return (
+              <button key={page} type="button" aria-current={activePage === page ? "page" : undefined} onClick={() => onNavigate(page)}>
+                {Icon && <Icon size={20} aria-hidden="true" />}
+                <span>{label}</span>
+              </button>
+            );
+          })}
+          <button type="button" aria-haspopup="dialog" aria-controls="mobile-modules" data-active={!activeShortcut}
+            onClick={() => dialog.current?.showModal()}>
+            <Ellipsis size={20} aria-hidden="true" />
+            <span>Mais</span>
+          </button>
+        </nav>
+      </div>
 
       <dialog id="mobile-modules" className="mobile-modules" ref={dialog} aria-labelledby="mobile-modules-title"
         onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>

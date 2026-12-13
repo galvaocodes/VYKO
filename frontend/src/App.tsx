@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import {
   LayoutDashboard,
@@ -74,6 +74,14 @@ import type { StudySession } from "./types/study";
 
 import "./App.css";
 import "./App.polish.css";
+
+const mobileViewport = "(max-width: 650px)";
+function subscribeMobile(onChange: () => void) {
+  const query = window.matchMedia(mobileViewport);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const isMobileViewport = () => window.matchMedia(mobileViewport).matches;
 
 /* =========================================================
    Dados base
@@ -790,6 +798,7 @@ const quickActions = [
 type QuickAction = (typeof quickActions)[number];
 
 function App() {
+  const mobile = useSyncExternalStore(subscribeMobile, isMobileViewport);
   const quickDialog = useRef<HTMLDialogElement>(null);
   const [dayKey, setDayKey] = useState(() => toKey(new Date()));
   useEffect(() => {
@@ -853,10 +862,10 @@ function App() {
   const workspaceReady = requestedAccountAccess && isAuthenticated;
 
   useEffect(() => {
-    if (workspaceReady && window.matchMedia("(max-width: 650px)").matches) {
+    if (workspaceReady && mobile) {
       window.scrollTo(0, 0);
     }
-  }, [activePage, workspaceReady]);
+  }, [activePage, mobile, workspaceReady]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1144,6 +1153,10 @@ function App() {
     goal: { topic: "Minhas metas", instruction: "Escolha algo que queira alcançar. Você pode definir um prazo e atualizar o progresso ao longo do caminho.", done: Boolean(dashboardGoals?.length) },
   };
 
+  function resumeWorkout(workout: WorkoutResume) {
+    setNavigation({ activePage: "Treino", create: null, workout });
+  }
+
   const renderDashboard = () => (
     <div className="dashboard">
       {/* CABEÇALHO */}
@@ -1183,31 +1196,26 @@ function App() {
         </p>
       )}
 
-      <DashboardGuide
-        key={user?.id}
-        userId={String(user?.id ?? "")}
-        startingOut={startingOut}
-        items={quickActions.map((action) => ({
-          id: action.create,
-          action: action.label,
-          icon: action.icon,
-          ...guideTopics[action.create],
-          onSelect: () => openQuickAction(action),
-        }))}
-      />
-
       <TodayAttention
         key={`${user?.id}:${toKey(today)}`}
         today={toKey(today)}
         tomorrow={toKey(tomorrow)}
         userId={String(user?.id)}
+        startingOut={startingOut}
         onNavigate={setActivePage}
         onCreateTask={() => setNavigation({ activePage: "Produtividade", create: "task" })}
         onComplete={() => setSummaryRevision((revision) => revision + 1)}
       />
 
-      {user && <TrainingResume userId={String(user.id)} today={toKey(today)}
-        onResume={(workout) => setNavigation({ activePage: "Treino", create: null, workout })} />}
+      <DashboardGuide key={user?.id} items={quickActions.map((action) => ({
+        id: action.create,
+        action: action.label,
+        icon: action.icon,
+        ...guideTopics[action.create],
+        onSelect: () => openQuickAction(action),
+      }))} />
+
+      {user && !mobile && <TrainingResume key={user.id} userId={String(user.id)} today={toKey(today)} onResume={resumeWorkout} />}
 
       {recommendations.length > 0 && (
         <section className="card dashboard-recommendations" aria-labelledby="dashboard-recommendations-title">
@@ -1548,7 +1556,10 @@ function App() {
         </div>
       </aside>
 
-      <MobileNavigation destinations={navigation} activePage={activePage} onNavigate={setActivePage} />
+      <MobileNavigation destinations={navigation} activePage={activePage} onNavigate={setActivePage}
+        resume={user && mobile && activePage !== "Treino" ? (
+          <TrainingResume key={user.id} userId={String(user.id)} today={toKey(today)} onResume={resumeWorkout} compact />
+        ) : null} />
 
       <div className="vyko-workspace">
         <header className="vyko-topbar">

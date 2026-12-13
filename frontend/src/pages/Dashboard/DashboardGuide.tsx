@@ -13,38 +13,14 @@ type GuideItem = {
 };
 
 interface Props {
-  userId: string;
   items: GuideItem[];
-  startingOut: boolean;
 }
 
-function readDismissed(key: string) {
-  try {
-    return localStorage.getItem(key) === "yes";
-  } catch {
-    return false;
-  }
-}
-
-export default function DashboardGuide({ userId, items, startingOut }: Props) {
-  const key = `vyko:guide:dismissed:${userId}`;
-  const [dismissed, setDismissed] = useState(() => readDismissed(key));
-  const [opened, setOpened] = useState(false);
+export default function DashboardGuide({ items }: Props) {
+  const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const completed = items.filter((item) => item.done).length;
   const current = items.find((item) => item.id === selected) ?? items.find((item) => !item.done) ?? items[0];
-  const expanded = opened || (startingOut && !dismissed);
-
-  function toggleGuide() {
-    setOpened(!expanded);
-    setDismissed(expanded);
-    try {
-      if (expanded) localStorage.setItem(key, "yes");
-      else localStorage.removeItem(key);
-    } catch {
-      // The guide stays usable when local storage is unavailable.
-    }
-  }
 
   return (
     <section className={`card dashboard-guide${expanded ? " guide-expanded" : ""}`} aria-labelledby="guide-title">
@@ -54,7 +30,7 @@ export default function DashboardGuide({ userId, items, startingOut }: Props) {
           <h2 id="guide-title">Primeiros passos</h2>
           {expanded && <p>Escolha o que você quer organizar. O guia mostra onde começar.</p>}
         </div>
-        <button className="btn btn-ghost guide-toggle" type="button" onClick={toggleGuide} aria-expanded={expanded} aria-controls={expanded ? "guide-content" : undefined}>
+        <button className="btn btn-ghost guide-toggle" type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} aria-controls={expanded ? "guide-content" : undefined}>
           {expanded ? <><X size={16} aria-hidden="true" /> Fechar guia</> : <><BookOpen size={16} aria-hidden="true" /> Abrir guia <ChevronDown size={14} aria-hidden="true" /></>}
         </button>
       </header>

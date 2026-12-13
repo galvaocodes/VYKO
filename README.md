@@ -28,6 +28,14 @@ Acompanhe a rotina de Alex no painel, calendário, tarefas, hábitos, estudos, f
 
 As capturas foram feitas na aplicação com dados fictícios. Nos vídeos, as fotos dos aparelhos são de [Tyler Read / PTPioneer (CC BY 2.0)](https://creativecommons.org/licenses/by/2.0/) e de [Teddyhtsai (CC0)](https://commons.wikimedia.org/wiki/File:Diverging_Lat_Pulldown_Machine.jpg).
 
+## Uma decisão de produto para o portfólio
+
+**Por que separar prioridade de prazo?** O prazo responde quando uma tarefa vence. A prioridade de amanhã responde por qual tarefa você quer começar. Uma apresentação pode vencer na sexta, mesmo que você queira revisá-la na quinta.
+
+No painel, a pessoa escolhe essa tarefa em **Amanhã** e continua vendo o prazo original. No dia seguinte, a tarefa aparece primeiro na lista de atenção. O calendário mantém a data de entrega. No primeiro acesso, o painel ensina essa diferença em dois passos, criando uma tarefa real e escolhendo a prioridade de amanhã.
+
+![Painel do VYKO com Revisar apresentação selecionada como prioridade de amanhã e o prazo original exibido abaixo](docs/images/vyko-prioridade-e-prazo.png)
+
 ## O que você pode fazer
 
 | Área | Exemplo de uso |

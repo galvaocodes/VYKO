@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, CalendarDays, Check, ListTodo } from "lucide-react";
 import { Surface } from "../../components/Charts/Charts";
 import { api } from "../../services/api";
@@ -25,12 +25,13 @@ type Props = {
   today: string;
   tomorrow: string;
   userId: string;
+  startingOut: boolean;
   onNavigate: (page: string) => void;
   onCreateTask: () => void;
   onComplete: () => void;
 };
 
-export default function TodayAttention({ today, tomorrow, userId, onNavigate, onCreateTask, onComplete }: Props) {
+export default function TodayAttention({ today, tomorrow, userId, startingOut, onNavigate, onCreateTask, onComplete }: Props) {
   const planKey = `vyko_day_plan:${userId}`;
   const [plans, setPlans] = useState(() => readPlans(planKey));
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -40,6 +41,8 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [firstTaskId, setFirstTaskId] = useState<string | null>(null);
+  const planner = useRef<HTMLSelectElement>(null);
 
   const [syncing, setSyncing] = useState(true);
   useEffect(() => {
@@ -88,12 +91,42 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
   const todayTaskId = plans.find((plan) => plan.date === today)?.taskId;
   const tomorrowTaskId = plans.find((plan) => plan.date === tomorrow)?.taskId;
   const plannedTomorrow = active.find((task) => task.id === tomorrowTaskId);
+  const showFirstTaskForm = startingOut && !loading && !loadError && tasks.length === 0;
+  const choosingFirstPriority = firstTaskId !== null && !plannedTomorrow;
   const ordered = [...active].sort((a, b) =>
     (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") ||
     priority[a.priority] - priority[b.priority] || a.title.localeCompare(b.title));
   const due = ordered.filter((task) => task.id === todayTaskId || (task.due_date && task.due_date <= today))
     .sort((a, b) => Number(b.id === todayTaskId) - Number(a.id === todayTaskId));
   const next = ordered.find((task) => task.id !== todayTaskId && task.due_date && task.due_date > today);
+
+  useEffect(() => {
+    if (firstTaskId && !syncing) planner.current?.focus();
+  }, [firstTaskId, syncing]);
+
+  async function createFirstTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const fields = new FormData(event.currentTarget);
+    const title = String(fields.get("title") ?? "").trim();
+    if (!title) {
+      setError("Escreva o nome da tarefa.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const task = await taskService.createTask({ title, due_date: String(fields.get("due_date") || "") || null, priority: "medium", description: null });
+      setTasks((items) => [...items, task]);
+      setFirstTaskId(task.id);
+      setNotice("Tarefa criada. Agora escolha sua prioridade de amanhã.");
+      onComplete();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível criar a tarefa.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function planForTomorrow(taskId: string) {
     if (busy || syncing) return;
@@ -105,6 +138,7 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
     try {
       await api.patch("/profile/priorities", { day: tomorrow, task_id: taskId || null });
       setPlans(updated);
+      if (taskId) setFirstTaskId(null);
       setNotice(taskId ? "Prioridade salva na sua conta." : "Prioridade removida.");
       try {
         localStorage.setItem(planKey, JSON.stringify(updated));
@@ -158,8 +192,16 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
             </p>
           )}
         </div>
-        <button type="button" className="btn btn-ghost" onClick={onCreateTask}>Nova tarefa</button>
+        {!showFirstTaskForm && <button type="button" className="btn btn-ghost" onClick={onCreateTask}>Nova tarefa</button>}
       </header>
+      {showFirstTaskForm ? (
+        <form className="attention-plan attention-first-task" onSubmit={(event) => void createFirstTask(event)}>
+          <div><p>Passo 1 de 2</p><h3>Cadastre sua primeira tarefa</h3><p>Escolha algo real que você quer fazer. Depois, defina por onde começar amanhã.</p></div>
+          <label>Tarefa<input name="title" placeholder="Ex.: revisar a apresentação" required maxLength={150} /></label>
+          <label>Prazo (opcional)<input name="due_date" type="date" /></label>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Salvando…" : "Criar tarefa"}</button>
+        </form>
+      ) : (
       <div className="attention-layout">
         <div className="attention-current">
           {loading && <p className="sub" role="status">Carregando suas prioridades…</p>}
@@ -210,9 +252,10 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
         </div>
         {!loading && active.length > 0 && (
           <section className="attention-plan" aria-labelledby="attention-tomorrow">
-            <h3 id="attention-tomorrow"><CalendarDays size={17} aria-hidden="true" /> Amanhã</h3>
+            {choosingFirstPriority && <p>Passo 2 de 2</p>}
+            <h3 id="attention-tomorrow"><CalendarDays size={17} aria-hidden="true" /> {choosingFirstPriority ? "Escolha a prioridade de amanhã" : "Amanhã"}</h3>
             <label htmlFor="tomorrow-priority">Por onde você quer começar?</label>
-            <select disabled={busy || syncing} id="tomorrow-priority" value={plannedTomorrow?.id ?? ""} onChange={(event) => planForTomorrow(event.target.value)}>
+            <select ref={planner} disabled={busy || syncing} id="tomorrow-priority" value={plannedTomorrow?.id ?? ""} onChange={(event) => planForTomorrow(event.target.value)}>
               <option value="">Sem prioridade definida</option>
               {ordered.map((task) => <option key={task.id} value={task.id}>{task.title} · {deadline(task)}</option>)}
             </select>
@@ -221,6 +264,7 @@ export default function TodayAttention({ today, tomorrow, userId, onNavigate, on
           </section>
         )}
       </div>
+      )}
       {error && <p className="neg-text" role="alert">{error}</p>}
       <p className="attention-notice" role="status">{notice}</p>
     </Surface>

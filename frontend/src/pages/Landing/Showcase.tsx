@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowUpRight, CalendarDays, Check, Wallet } from "lucide-react";
+import { demoBudget, formatDemoCurrency } from "./demoBudget";
 import "./Showcase.css";
 
 /* ---------- utilidades ---------- */
@@ -242,12 +243,12 @@ function FinanceBlock() {
         <div className="sc-axis" aria-hidden="true"><span>Há {cfg.days} dias</span><span>Hoje</span></div>
 
         <ul className="sc-stats">
-          <li><small>Gasto no mês</small><strong>R$ 1.660</strong></li>
-          <li><small>Limite</small><strong>R$ 2.500</strong></li>
-          <li><small>Ainda cabe</small><strong className="sc-pos">R$ 840</strong></li>
+          <li><small>Gasto no mês</small><strong>{formatDemoCurrency(demoBudget.spent)}</strong></li>
+          <li><small>Limite mensal</small><strong>{formatDemoCurrency(demoBudget.limit)}</strong></li>
+          <li><small>Orçamento disponível</small><strong className="sc-pos">{formatDemoCurrency(demoBudget.remaining)}</strong></li>
         </ul>
-        <div className="landing-meter" role="img" aria-label="66% do limite do mês usado">
-          <span style={{ "--w": "66%" } as CSSProperties} />
+        <div className="landing-meter" role="img" aria-label={`${demoBudget.percentUsed}% do limite mensal usado`}>
+          <span style={{ "--w": `${demoBudget.percentUsed}%` } as CSSProperties} />
         </div>
       </section>
     </div>

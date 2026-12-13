@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Activity, ArrowRight, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Target, Wallet } from "lucide-react";
+import { Activity, ArrowRight, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Play, Target, Wallet } from "lucide-react";
 import Showcase from "./Showcase";
+import { demoBudget, formatDemoCurrency } from "./demoBudget";
 import "./Landing.css";
+
+const demoVideo = "https://cdn.jsdelivr.net/gh/galvaocodes/VYKO@95bbc5c6a48050c2645aef7ddadd2881e4714ef2/docs/videos/vyko-apresentacao.mp4";
 
 const modules = [
   { icon: LayoutDashboard, name: "Dashboard", text: "Veja as prioridades do dia em uma tela." },
@@ -21,7 +24,7 @@ const initialTasks = [
 
 const steps = [
   { title: "Crie sua conta", text: "Leva poucos instantes. Depois, entre com seu e-mail e senha." },
-  { title: "Comece por uma área", text: "Escolha a que mais ajuda agora: tarefas, estudos ou finanças." },
+  { title: "Anote sua primeira tarefa", text: "Escolha uma tarefa real e decida se quer começar por ela amanhã." },
   { title: "Volte amanhã", text: "Seu histórico fica guardado e o dia seguinte começa organizado." },
 ];
 
@@ -272,13 +275,13 @@ function Spark({ points }: { points: number[] }) {
 
 function SpendChart() {
   const uid = useId().replace(/:/g, "");
-  const data = [0, 380, 700, 1100, 1660];
-  const pts = data.map((v, i) => [8 + (i / (data.length - 1)) * 456, 132 - (v / 2500) * 120] as const);
+  const data = [0, 380, 700, 1100, demoBudget.spent];
+  const pts = data.map((v, i) => [8 + (i / (data.length - 1)) * 456, 132 - (v / demoBudget.limit) * 120] as const);
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y.toFixed(1)}`).join(" ");
   const [lx, ly] = pts[pts.length - 1];
   return (
     <div className="landing-chart">
-      <svg viewBox="0 0 480 140" role="img" aria-label="Gastos acumulados no mês em relação ao limite de R$ 2.500">
+      <svg viewBox="0 0 480 140" role="img" aria-label={`Gastos acumulados no mês em relação ao limite de ${formatDemoCurrency(demoBudget.limit)}`}>
         <defs>
           <linearGradient id={uid} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="#efd1a6" stopOpacity=".3" />
@@ -306,7 +309,6 @@ function HeroApp() {
   const [ref, onScreen] = useInView<HTMLDivElement>(0.15, false);
   const done = tasks.filter((t) => t.done).length;
   const focus = useCountUp(265, mounted, 1600);
-  const budget = useCountUp(840, mounted, 1600);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setMounted(true));
@@ -340,7 +342,7 @@ function HeroApp() {
     { label: "Tarefas de hoje", value: `${done} de ${tasks.length}`, note: "concluídas", points: [2, 3, 3, 5, 4, 6, 7], tone: "bronze" },
     { label: "Foco na semana", value: fmtMinutes(focus), note: "meta de 5 horas", points: [1, 3, 2, 5, 6, 6, 8], tone: "bronze" },
     { label: "Hábitos", value: "4 de 7", note: "dias nesta semana", points: [3, 2, 4, 4, 5, 5, 6], tone: "bronze" },
-    { label: "Orçamento", value: `R$ ${Math.round(budget)}`, note: "restantes no mês", points: [9, 8, 7, 7, 5, 4, 3], tone: "green" },
+    { label: "Orçamento disponível", value: formatDemoCurrency(demoBudget.remaining), note: "até o limite do mês", points: [9, 8, 7, 7, 5, 4, 3], tone: "green" },
   ];
 
   return (
@@ -372,7 +374,7 @@ function HeroApp() {
           </ul>
           <div className="landing-pane-grid">
             <section className="landing-ui" aria-label="Gastos do mês">
-              <header><h3>Gastos do mês</h3><small>R$ 1.660 de R$ 2.500</small></header>
+              <header><h3>Gastos do mês</h3><small>{formatDemoCurrency(demoBudget.spent)} de {formatDemoCurrency(demoBudget.limit)}</small></header>
               <SpendChart />
             </section>
             <section className="landing-ui" aria-label="Prioridades">
@@ -420,11 +422,11 @@ export default function Landing({ logo }: { logo: ReactNode }) {
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-wrap">
             <div className="landing-hero-copy">
-              <span className="landing-eyebrow">Organize sua vida</span>
-              <h1 id="landing-title">Toda a sua rotina.<br /><em>Em perspectiva.</em></h1>
-              <p>Organize tarefas, estudos e dinheiro em um painel que ajuda você a agir hoje e preparar o dia de amanhã.</p>
+              <h1 id="landing-title">Organize seu dia.<br /><em>Saiba por onde começar amanhã.</em></h1>
+              <p>Reúna tarefas, estudos e finanças em um painel e escolha o que merece sua atenção primeiro.</p>
               <div className="landing-hero-actions">
                 <a className="landing-btn landing-btn-lg landing-primary" href="?acesso=cadastro">Criar minha conta <ArrowRight size={15} aria-hidden="true" /></a>
+                <a className="landing-btn landing-btn-lg landing-ghost" href={demoVideo} target="_blank" rel="noreferrer"><Play size={15} aria-hidden="true" /> Ver o VYKO em 45 segundos <span className="sr-only">(abre em outra aba)</span></a>
                 <a className="landing-tour-link" href="#rotina">Veja um dia no VYKO</a>
               </div>
             </div>

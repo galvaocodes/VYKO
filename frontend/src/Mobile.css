@@ -1,4 +1,4 @@
-.mobile-navigation, .mobile-modules { display: none; }
+.mobile-dock, .mobile-modules { display: none; }
 
 @media (max-width: 650px) {
   html {
@@ -11,16 +11,33 @@
   #root { min-width: 0; }
   .vyko-sidebar { display: none; }
 
-  .mobile-navigation {
+  .mobile-dock {
     position: fixed;
     inset: auto 0 0;
     z-index: 100;
+    display: block;
+    border-top: 1px solid var(--line-strong);
+    background: var(--bg-soft);
+  }
+
+  .mobile-training-resume {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+    border-bottom: 1px solid var(--line);
+  }
+  .mobile-training-resume > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+  .mobile-training-resume small { display: block; color: var(--ink-2); }
+  .mobile-training-resume button { flex: none; min-height: 44px; padding-inline: 10px; }
+  .vyko-shell:has(.mobile-training-resume) .vyko-main { padding-bottom: calc(144px + env(safe-area-inset-bottom)); }
+
+  .mobile-navigation {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 3px;
     padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
-    border-top: 1px solid var(--line-strong);
-    background: var(--bg-soft);
   }
 
   .mobile-navigation button, .mobile-module-grid button, .mobile-modules header button {
