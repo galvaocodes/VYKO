@@ -1207,7 +1207,7 @@ function App() {
         onComplete={() => setSummaryRevision((revision) => revision + 1)}
       />
 
-      <DashboardGuide key={user?.id} items={quickActions.map((action) => ({
+      <DashboardGuide key={`dashboard-guide:${user?.id}`} items={quickActions.map((action) => ({
         id: action.create,
         action: action.label,
         icon: action.icon,
@@ -1215,7 +1215,7 @@ function App() {
         onSelect: () => openQuickAction(action),
       }))} />
 
-      {user && !mobile && <TrainingResume key={user.id} userId={String(user.id)} today={toKey(today)} onResume={resumeWorkout} />}
+      {user && !mobile && <TrainingResume key={`dashboard-training:${user.id}`} userId={String(user.id)} today={toKey(today)} onResume={resumeWorkout} />}
 
       {recommendations.length > 0 && (
         <section className="card dashboard-recommendations" aria-labelledby="dashboard-recommendations-title">
