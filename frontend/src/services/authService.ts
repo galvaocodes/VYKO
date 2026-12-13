@@ -4,6 +4,14 @@ import { ApiError, api, setAccessToken } from "./api";
 // The production API can take about a minute to start after being idle.
 const AUTH_TIMEOUT_MS = 70_000;
 
+export function prepareAuth() {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+  // The login request handles availability and displays its own result.
+  void api.get("/health/ready", controller.signal).catch(() => undefined).finally(() => window.clearTimeout(timeout));
+  return () => { window.clearTimeout(timeout); controller.abort(); };
+}
+
 async function authRequest<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
@@ -27,6 +35,7 @@ export interface User {
 interface TokenResponse {
   access_token: string;
   token_type: string;
+  user?: User;
 }
 
 interface RegisterData {
@@ -51,15 +60,17 @@ export const authService = {
     formData.append("username", data.email);
     formData.append("password", data.password);
 
-    const token = await authRequest((signal) => api.post<TokenResponse>("/auth/login", formData, signal));
-
-    setAccessToken(token.access_token);
-    try {
-      return await authRequest((signal) => api.get<User>("/auth/me", signal));
-    } catch (error) {
-      setAccessToken(null);
-      throw error;
-    }
+    return authRequest(async (signal) => {
+      const token = await api.post<TokenResponse>("/auth/login", formData, signal);
+      setAccessToken(token.access_token);
+      try {
+        // The previous backend version returns only the token.
+        return token.user ?? await api.get<User>("/auth/me", signal);
+      } catch (error) {
+        setAccessToken(null);
+        throw error;
+      }
+    });
   },
 
   logout(): void {

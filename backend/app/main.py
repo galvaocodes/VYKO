@@ -1,6 +1,9 @@
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.profile import router as profile_router
@@ -11,6 +14,7 @@ from app.api.v1.tasks import router as tasks_router
 from app.api.v1.studies import router as studies_router
 from app.api.v1.wellness import router as wellness_router
 from app.core.config import settings
+from app.database.session import get_db
 
 app = FastAPI(
     title="VYKO API",
@@ -48,3 +52,13 @@ def root():
     return {
         "message": "VYKO API carregada com sucesso"
     }
+
+
+@app.get("/health/ready", include_in_schema=False)
+def readiness(response: Response, db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError as error:
+        raise HTTPException(503, "Serviço temporariamente indisponível.") from error
+    response.headers["Cache-Control"] = "no-store"
+    return {"status": "ready"}

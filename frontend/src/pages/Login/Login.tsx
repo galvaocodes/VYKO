@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type FormEvent,
@@ -17,6 +18,7 @@ import {
 
 import { useAuth } from "../../contexts/AuthContext";
 import { ApiError } from "../../services/api";
+import { prepareAuth } from "../../services/authService";
 import Register from "../Register/Register";
 import "./Login.css";
 
@@ -43,6 +45,9 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
   const [error, setError] = useState("");
   const [invalidCredentials, setInvalidCredentials] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [takingLonger, setTakingLonger] = useState(false);
+
+  useEffect(prepareAuth, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,6 +56,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
     setError("");
     setInvalidCredentials(false);
     setIsSubmitting(true);
+    const slowRequest = window.setTimeout(() => setTakingLonger(true), 4_000);
 
     try {
       await login(email.trim(), password);
@@ -62,6 +68,8 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
           : "Não foi possível entrar na sua conta.",
       );
     } finally {
+      window.clearTimeout(slowRequest);
+      setTakingLonger(false);
       setIsSubmitting(false);
     }
   }
@@ -257,6 +265,7 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
                 </>
               )}
             </button>
+            <p className="login-wait" role="status">{takingLonger && "O servidor está demorando para responder. Você pode continuar nesta tela enquanto tentamos conectar."}</p>
           </form>
 
           <p className="login-switch">

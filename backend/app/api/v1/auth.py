@@ -9,7 +9,6 @@ from app.database.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
     UserRegister,
-    UserLogin,
     UserResponse,
     TokenResponse,
 )
@@ -17,6 +16,10 @@ from app.services.auth_service import register_user, authenticate_user
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+def public_user(user: User) -> UserResponse:
+    return UserResponse(id=str(user.id), name=user.name, email=user.email, is_active=user.is_active)
 
 
 @router.post(
@@ -38,12 +41,7 @@ def register(data: UserRegister, db: Session = Depends(get_db)):
             detail=str(error),
         )
 
-    return UserResponse(
-        id=str(user.id),
-        name=user.name,
-        email=user.email,
-        is_active=user.is_active,
-    )
+    return public_user(user)
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -57,7 +55,7 @@ def login(
         password=form_data.password,
     )
 
-    if not user:
+    if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="E-mail ou senha incorretos.",
@@ -65,14 +63,9 @@ def login(
 
     token = create_access_token(subject=str(user.id))
 
-    return TokenResponse(access_token=token)
+    return TokenResponse(access_token=token, user=public_user(user))
 
 
 @router.get("/me", response_model=UserResponse)
 def get_me(current_user: User = Depends(get_current_user)):
-    return UserResponse(
-        id=str(current_user.id),
-        name=current_user.name,
-        email=current_user.email,
-        is_active=current_user.is_active,
-    )
+    return public_user(current_user)

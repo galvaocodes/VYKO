@@ -2,9 +2,11 @@
 import pytest
 
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 
 from app.main import app
 from app.database.session import get_db
+from app.models.user import User
 
 
 @pytest.fixture
@@ -37,7 +39,7 @@ def test_register_endpoint(client):
 
 
 def test_login_endpoint(client):
-    client.post(
+    registered = client.post(
         "/auth/register",
         json={
             "name": "Usuário de Teste",
@@ -57,6 +59,27 @@ def test_login_endpoint(client):
     assert response.status_code == 200
     assert "access_token" in response.json()
     assert response.json()["token_type"] == "bearer"
+    assert response.json()["user"] == registered.json()
+
+
+def test_inactive_user_cannot_log_in(client, db_session):
+    email = "inactive@vyko.com"
+    password = "SenhaTeste123"
+    client.post("/auth/register", json={"name": "Conta inativa", "email": email, "password": password})
+    db_session.execute(update(User).where(User.email == email).values(is_active=False))
+    db_session.commit()
+
+    response = client.post("/auth/login", data={"username": email, "password": password})
+
+    assert response.status_code == 401
+
+
+def test_readiness_checks_database_without_a_session(client):
+    response = client.get("/health/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
+    assert response.headers["cache-control"] == "no-store"
 
 
 def test_authenticated_user_endpoint(client):

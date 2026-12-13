@@ -433,6 +433,9 @@
   font-weight: 600;
 }
 
+.login-wait { margin: 0; font-size: 13px; line-height: 1.5; }
+.login-wait:empty { position: absolute; }
+
 .login-error {
   display: flex;
   align-items: flex-start;
