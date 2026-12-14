@@ -55,6 +55,7 @@
   z-index: 30;
   width: var(--sidebar-w);
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: 20px 12px 12px;
@@ -63,6 +64,7 @@
 }
 
 .vyko-brand {
+  flex-shrink: 0;
   width: 100%;
   display: flex;
   align-items: center;
@@ -114,8 +116,6 @@
   flex-direction: column;
   gap: 2px;
 }
-
-.vyko-sidebar > .vyko-nav-item { margin-bottom: 2px; }
 
 .vyko-nav-item {
   position: relative;
@@ -173,12 +173,20 @@
   color: var(--bronze-hi);
 }
 
-.sidebar-spacer {
-  flex: 1;
-  min-height: 24px;
+.sidebar-scroll {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-height: 0;
+  margin-inline: -12px;
+  padding-inline: 12px;
+  padding-bottom: 12px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
 }
 
 .sidebar-account {
+  flex-shrink: 0;
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
@@ -236,20 +244,16 @@
 }
 
 .profile-info strong {
-  overflow: hidden;
   font-size: 13px;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .profile-info span {
-  overflow: hidden;
   color: var(--ink-3);
   font-size: 11.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
+
+.profile-info :is(strong, span) { overflow-wrap: anywhere; }
 
 .account-chevron { flex: none; color: var(--ink-3); }
 
@@ -1586,7 +1590,6 @@
   .account-chevron { display: none; }
 
   .vyko-navigation { width: 100%; }
-  .vyko-sidebar > .vyko-nav-item { width: 100%; }
   .vyko-nav-item { justify-content: center; padding: 0; }
   .sidebar-account { width: 100%; border-top: 0; display: flex; justify-content: center; }
   .account-trigger { width: auto; padding: 4px; }

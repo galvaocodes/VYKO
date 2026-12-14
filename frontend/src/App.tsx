@@ -478,6 +478,7 @@ function ProfileMenu({
       {variant === "sidebar" ? (
         <button
           className="account-trigger"
+          aria-label={`Abrir menu do perfil de ${name}`}
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
@@ -1515,41 +1516,42 @@ function App() {
       <aside className="vyko-sidebar">
         <Brand onClick={() => setActivePage("Dashboard")} />
 
-        <p className="nav-group">Espaço de trabalho</p>
+        <div className="sidebar-scroll">
+          <p className="nav-group">Espaço de trabalho</p>
 
-        <nav className="vyko-navigation" aria-label="Navegação principal">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            const isActive = activePage === item.label;
-            const badge = item.label === "Produtividade" ? taskSummary.pending : 0;
+          <nav className="vyko-navigation" aria-label="Navegação principal">
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              const isActive = activePage === item.label;
+              const badge = item.label === "Produtividade" ? taskSummary.pending : 0;
 
-            return (
-              <button
-                key={item.label}
-                className={`vyko-nav-item ${isActive ? "active" : ""}`}
-                aria-label={badge > 0 ? `${item.label}, ${badge} tarefas pendentes` : item.label}
-                aria-current={isActive ? "page" : undefined}
-                onClick={() => setActivePage(item.label)}
-              >
-                <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
-                <span>{item.label}</span>
-                {badge > 0 && <em className="nav-badge">{badge > 99 ? "99+" : badge}</em>}
-              </button>
-            );
-          })}
-        </nav>
+              return (
+                <button
+                  key={item.label}
+                  className={`vyko-nav-item ${isActive ? "active" : ""}`}
+                  aria-label={badge > 0 ? `${item.label}, ${badge} tarefas pendentes` : item.label}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setActivePage(item.label)}
+                >
+                  <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {badge > 0 && <em className="nav-badge">{badge > 99 ? "99+" : badge}</em>}
+                </button>
+              );
+            })}
+          </nav>
 
-        <p className="nav-group nav-group-second">Conta</p>
+          <p className="nav-group nav-group-second">Conta</p>
 
-        <button
-          className={`vyko-nav-item ${activePage === "Configurações" ? "active" : ""}`}
-          onClick={() => setActivePage("Configurações")}
-        >
-          <Settings size={18} strokeWidth={1.7} />
-          <span>Configurações</span>
-        </button>
-
-        <div className="sidebar-spacer" />
+          <button
+            className={`vyko-nav-item ${activePage === "Configurações" ? "active" : ""}`}
+            aria-label="Configurações"
+            onClick={() => setActivePage("Configurações")}
+          >
+            <Settings size={18} strokeWidth={1.7} aria-hidden="true" />
+            <span>Configurações</span>
+          </button>
+        </div>
 
         <div className="sidebar-account">
           <ProfileMenu variant="sidebar" {...menuProps} />
