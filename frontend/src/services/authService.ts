@@ -3,13 +3,17 @@ import { ApiError, api, setAccessToken } from "./api";
 
 // The production API can take about a minute to start after being idle.
 const AUTH_TIMEOUT_MS = 70_000;
+let preparationStarted = false;
 
 export function prepareAuth() {
+  if (preparationStarted) return;
+  preparationStarted = true;
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
-  // The login request handles availability and displays its own result.
-  void api.get("/health/ready", controller.signal).catch(() => undefined).finally(() => window.clearTimeout(timeout));
-  return () => { window.clearTimeout(timeout); controller.abort(); };
+  // Keep the probe running when the visitor opens the sign-in page.
+  void api.get("/health/ready", controller.signal, { keepalive: true })
+    .catch(() => undefined)
+    .finally(() => window.clearTimeout(timeout));
 }
 
 async function authRequest<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {

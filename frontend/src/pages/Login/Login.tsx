@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useRef,
   useState,
   type FormEvent,
@@ -18,7 +17,6 @@ import {
 
 import { useAuth } from "../../contexts/AuthContext";
 import { ApiError } from "../../services/api";
-import { prepareAuth } from "../../services/authService";
 import Register from "../Register/Register";
 import "./Login.css";
 
@@ -46,8 +44,6 @@ export default function Login({ startWithRegistration = false }: { startWithRegi
   const [invalidCredentials, setInvalidCredentials] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [takingLonger, setTakingLonger] = useState(false);
-
-  useEffect(prepareAuth, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

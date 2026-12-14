@@ -59,6 +59,7 @@ import {
 import type { Point } from "./components/Charts/Charts";
 
 import { api } from "./services/api";
+import { prepareAuth } from "./services/authService";
 import { financeService } from "./services/financeService";
 import habitService from "./services/habitService";
 import studyService from "./services/studyService";
@@ -799,6 +800,7 @@ const quickActions = [
 type QuickAction = (typeof quickActions)[number];
 
 function App() {
+  useEffect(prepareAuth, []);
   const mobile = useSyncExternalStore(subscribeMobile, isMobileViewport);
   const quickDialog = useRef<HTMLDialogElement>(null);
   const [dayKey, setDayKey] = useState(() => toKey(new Date()));

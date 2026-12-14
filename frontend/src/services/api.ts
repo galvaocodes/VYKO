@@ -55,7 +55,8 @@ async function request<T>(
 }
 
 export const api = {
-  get: <T>(endpoint: string, signal?: AbortSignal) => request<T>(endpoint, { signal }),
+  get: <T>(endpoint: string, signal?: AbortSignal, options?: Pick<RequestInit, "keepalive">) =>
+    request<T>(endpoint, { ...options, signal }),
 
   post: <T>(endpoint: string, data: unknown, signal?: AbortSignal) =>
     request<T>("/" + endpoint.replace(/^\/+/, ""), {
